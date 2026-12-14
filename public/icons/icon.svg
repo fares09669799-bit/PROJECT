@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BakeManager">
+  <rect width="512" height="512" rx="96" fill="#92400e" />
+  <circle cx="256" cy="256" r="168" fill="#fef3c7" />
+  <ellipse cx="256" cy="264" rx="118" ry="86" fill="#d97706" />
+  <path
+    d="M178 248c28-24 58-24 78 0M256 248c28-24 58-24 78 0"
+    fill="none"
+    stroke="#fef3c7"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <path
+    d="M168 294c52 24 124 24 176 0"
+    fill="none"
+    stroke="#78350f"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+</svg>
