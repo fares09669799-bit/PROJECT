@@ -4,7 +4,7 @@ import {
   buildArabicReceiptLines,
   encodeRasterBitmapToEscPos,
   getThermalWidthPixels,
-} from './posReceipt';
+} from './posReceipt.ts';
 import type { PosReceiptPayload } from '../types/erp';
 
 const SAMPLE_RECEIPT: PosReceiptPayload = {

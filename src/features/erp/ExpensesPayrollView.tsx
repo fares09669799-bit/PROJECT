@@ -87,6 +87,9 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
 
   const canManageExpenses = hasPermission('expense:manage');
   const canReject = hasPermission('shift:approve');
+  const canManageEmployees =
+    access?.primaryRoleCode === 'organization_owner' ||
+    access?.primaryRoleCode === 'bakery_manager';
 
   const refreshData = useCallback(async () => {
     if (!organizationId || !activeBranchId) return;
@@ -646,7 +649,7 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
             </Card>
           )}
 
-          {canManageExpenses && (
+          {canManageEmployees && (
             <Card title={isArabic ? 'إضافة موظف جديد للفرع' : 'Add Branch Employee'}>
               <form onSubmit={(e) => void handleCreateEmployee(e)} className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

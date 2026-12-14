@@ -9,7 +9,7 @@ import {
   computeWeightedAverageCost,
   convertToBaseUnit,
   scaleRecipeBomToLoaves,
-} from './erpMath';
+} from './erpMath.ts';
 
 test('convertToBaseUnit requires actual_weight_kg for sacks and converts accurately', () => {
   assert.equal(convertToBaseUnit(20, 'sack', 'kg', 980), 980);

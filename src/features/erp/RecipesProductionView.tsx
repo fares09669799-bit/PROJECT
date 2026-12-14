@@ -79,6 +79,7 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
   const [recipeLines, setRecipeLines] = useState<RecipeDraftLine[]>([]);
 
   const canManageProduction = hasPermission('production:manage');
+  const canManageRecipes = hasPermission('pricing:manage') || hasPermission('org:manage');
 
   const refreshData = useCallback(async () => {
     if (!organizationId || !activeBranchId) return;
@@ -677,7 +678,7 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
             </div>
           </Card>
 
-          {canManageProduction && (
+          {canManageRecipes && (
             <Card title={isArabic ? 'إضافة نسخة وصفة جديدة' : 'Create Recipe Version'}>
               <form onSubmit={(e) => void handleCreateRecipe(e)} className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

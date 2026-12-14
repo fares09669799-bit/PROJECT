@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { envConfig } from '../../config/env';
 import type {
   AuthState,
   OfflineAuthEnvelope,
@@ -14,46 +15,23 @@ import { getSupabaseClient } from '../supabase/client';
 import { fetchUserAccessContext } from './rbacService';
 import { AuthContext, type AuthContextValue } from './useAuth';
 
-function isAutostartUrl(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('autostart') === '1'
-  );
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isSandboxMode, setIsSandboxMode] = useState<boolean>(() => {
-    if (isAutostartUrl()) {
-      setSandboxRuntimeActive(true);
-      return true;
-    }
-    return false;
-  });
+  const [isSandboxMode, setIsSandboxMode] = useState(false);
 
-  const [state, setState] = useState<AuthState>(() => {
-    if (isAutostartUrl()) {
-      setSandboxRuntimeActive(true);
-      return {
-        status: 'authenticated',
-        session: null,
-        user: null,
-        access: createSandboxAccessContext(),
-        offlineEnvelope: null,
-        error: null,
-      };
-    }
-    return {
-      status: 'loading',
-      session: null,
-      user: null,
-      access: null,
-      offlineEnvelope: null,
-      error: null,
-    };
+  const [state, setState] = useState<AuthState>({
+    status: 'loading',
+    session: null,
+    user: null,
+    access: null,
+    offlineEnvelope: null,
+    error: null,
   });
   const [hasProvisionedOfflineDevice, setHasProvisionedOfflineDevice] = useState(false);
 
   const enterSandboxMode = useCallback(() => {
+    if (import.meta.env.PROD || envConfig.isSupabaseConfigured) {
+      return;
+    }
     setSandboxRuntimeActive(true);
     const access = createSandboxAccessContext();
     setIsSandboxMode(true);
@@ -115,9 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    if (isAutostartUrl()) {
-      return;
-    }
     const supabase = getSupabaseClient();
     let mounted = true;
 

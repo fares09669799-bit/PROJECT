@@ -77,6 +77,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
   const [transactions, setTransactions] = useState<CashTransactionRow[]>([]);
   const [sales, setSales] = useState<SaleWithItems[]>([]);
   const [breadBalance, setBreadBalance] = useState<ProductInventoryBalanceRow | null>(null);
+  const [receiptFooterText, setReceiptFooterText] = useState<string | null>(null);
 
   const [quantityStr, setQuantityStr] = useState('10');
   const [paymentMethod, setPaymentMethod] = useState<PosPaymentMethod>('cash');
@@ -115,6 +116,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
       setTransactions(txs);
       setSales(sls);
       setBreadBalance(inv.breadBalances[0] ?? null);
+      setReceiptFooterText(ctx.receiptFooterText);
     } catch (err) {
       setFeedback({
         tone: 'error',
@@ -220,7 +222,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
       paperWidth: (branchSettings?.thermal_paper_width === '58mm'
         ? '58mm'
         : '80mm') as ThermalPaperWidth,
-      footerText: 'شكراً لتعاملكم معنا',
+      footerText: receiptFooterText || 'شكراً لتعاملكم معنا',
     };
   };
 

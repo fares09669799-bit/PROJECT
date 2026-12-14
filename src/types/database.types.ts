@@ -3038,6 +3038,27 @@ export type Database = {
         Args: { p_code: string; p_name: string }
         Returns: string
       }
+      rpc_create_pos_sale: {
+        Args: {
+          p_bank_transfer_amount: number
+          p_branch_id: string
+          p_cash_received_amount: number
+          p_cash_session_id: string
+          p_change_amount: number
+          p_device_id?: string
+          p_idempotency_key: string
+          p_local_created_at?: string
+          p_organization_id: string
+          p_payment_method: string
+          p_product_id: string
+          p_product_price_id: string
+          p_quantity: number
+          p_remaining_amount: number
+          p_sale_number: string
+          p_unit_price: number
+        }
+        Returns: string
+      }
       rpc_decide_approval: {
         Args: { p_approval_id: string; p_decision: string; p_notes?: string }
         Returns: undefined
@@ -3066,6 +3087,42 @@ export type Database = {
       rpc_receive_transfer: {
         Args: { p_items: Json; p_transfer_id: string }
         Returns: undefined
+      }
+      rpc_record_bread_waste: {
+        Args: {
+          p_branch_id: string
+          p_idempotency_key: string
+          p_movement_type: string
+          p_notes?: string
+          p_organization_id: string
+          p_product_id: string
+          p_quantity: number
+        }
+        Returns: string
+      }
+      rpc_record_cash_handover: {
+        Args: {
+          p_amount: number
+          p_branch_id: string
+          p_cash_session_id: string
+          p_handover_type: string
+          p_idempotency_key: string
+          p_notes?: string
+          p_organization_id: string
+        }
+        Returns: string
+      }
+      rpc_record_customer_credit_receipt: {
+        Args: {
+          p_amount: number
+          p_branch_id: string
+          p_cash_session_id: string
+          p_idempotency_key: string
+          p_organization_id: string
+          p_payment_method: string
+          p_sale_id: string
+        }
+        Returns: string
       }
       rpc_record_employee_payment: {
         Args: {
@@ -3097,6 +3154,21 @@ export type Database = {
         }
         Returns: string
       }
+      rpc_record_inventory_adjustment: {
+        Args: {
+          p_actual_weight_kg: number
+          p_branch_id: string
+          p_idempotency_key: string
+          p_input_qty: number
+          p_input_unit: string
+          p_movement_type: string
+          p_notes?: string
+          p_organization_id: string
+          p_raw_material_id: string
+          p_unit_cost: number
+        }
+        Returns: string
+      }
       rpc_record_supplier_payment: {
         Args: {
           p_amount: number
@@ -3114,6 +3186,10 @@ export type Database = {
       rpc_reject_cash_event: {
         Args: { p_entity_id: string; p_entity_type: string; p_reason: string }
         Returns: undefined
+      }
+      rpc_request_sale_void: {
+        Args: { p_reason: string; p_sale_id: string }
+        Returns: string
       }
       rpc_resolve_sync_conflict: {
         Args: {

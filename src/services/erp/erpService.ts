@@ -1,3 +1,4 @@
+import { envConfig } from '../../config/env';
 import {
   computePosPaymentBreakdown,
   convertToBaseUnit,
@@ -29,15 +30,19 @@ import type {
   PosPaymentMethod,
   ProductInventoryBalanceRow,
   ProductInventoryMovementRow,
+  ProductionBatchItemRow,
   ProductionBatchWithItems,
+  PurchaseItemRow,
   PurchasePaymentMethod,
   PurchaseWithItems,
   RawMaterialBaseUnit,
   RawMaterialCategory,
   RawMaterialRow,
+  RecipeItemRow,
   RecipeMaterialUnit,
   RecipeWithItems,
   SalaryType,
+  SaleItemRow,
   SaleWithItems,
   SupplierPaymentRow,
   SupplierRow,
@@ -47,7 +52,21 @@ import { getSupabaseClient } from '../supabase/client';
 import { isSandboxRuntimeActive, sandboxOps } from './sandboxStore';
 
 function shouldUseSandbox(): boolean {
-  return isSandboxRuntimeActive() || !getSupabaseClient();
+  return import.meta.env.DEV && !envConfig.isSupabaseConfigured && isSandboxRuntimeActive();
+}
+
+function requireSupabase() {
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error('عميل Supabase غير مهيأ. يرجى التحقق من إعدادات الاتصال.');
+  }
+  return client;
+}
+
+function generateDocumentNumber(prefix: string, branchCode: string): string {
+  const iso = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(2, 14);
+  const rand = generateUuidV7().replace(/-/g, '').slice(-4).toUpperCase();
+  return `${prefix}-${branchCode}-${iso}-${rand}`;
 }
 
 // ============================================================================
@@ -56,7 +75,7 @@ function shouldUseSandbox(): boolean {
 
 export async function listSuppliers(organizationId: string): Promise<SupplierRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listSuppliers();
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('suppliers')
     .select('*')
@@ -74,7 +93,7 @@ export async function createSupplier(input: {
   address?: string;
 }): Promise<SupplierRow> {
   if (shouldUseSandbox()) return sandboxOps.createSupplier(input);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('suppliers')
     .insert({
@@ -96,18 +115,25 @@ export async function listPurchases(
   branchId: string,
 ): Promise<PurchaseWithItems[]> {
   if (shouldUseSandbox()) return sandboxOps.listPurchases(branchId);
-  const supabase = getSupabaseClient()!;
-  const [purRes, itemsRes, supRes] = await Promise.all([
+  const supabase = requireSupabase();
+  const [purRes, supRes] = await Promise.all([
     supabase
       .from('purchases')
       .select('*')
       .eq('organization_id', organizationId)
       .eq('branch_id', branchId)
       .order('purchase_date', { ascending: false }),
-    supabase.from('purchase_items').select('*').eq('organization_id', organizationId),
     supabase.from('suppliers').select('id, name').eq('organization_id', organizationId),
   ]);
   if (purRes.error) throw new Error(purRes.error.message);
+  const purchases = purRes.data ?? [];
+  const purchaseIds = purchases.map((p) => p.id);
+  const itemsRes =
+    purchaseIds.length > 0
+      ? await supabase.from('purchase_items').select('*').in('purchase_id', purchaseIds)
+      : { data: [] as PurchaseItemRow[], error: null };
+  if (itemsRes.error) throw new Error(itemsRes.error.message);
+
   const supMap = new Map((supRes.data ?? []).map((s) => [s.id, s.name]));
   const itemsByPur = new Map<string, NonNullable<typeof itemsRes.data>>();
   for (const item of itemsRes.data ?? []) {
@@ -115,7 +141,7 @@ export async function listPurchases(
     arr.push(item);
     itemsByPur.set(item.purchase_id, arr);
   }
-  return (purRes.data ?? []).map((p) => ({
+  return purchases.map((p) => ({
     ...p,
     supplier_name: supMap.get(p.supplier_id) ?? '—',
     items: itemsByPur.get(p.id) ?? [],
@@ -132,7 +158,7 @@ export async function uploadPurchaseAttachment(input: {
   if (shouldUseSandbox()) {
     return path;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { error } = await supabase.storage.from('attachments').upload(path, input.file, {
     upsert: false,
   });
@@ -160,7 +186,7 @@ export async function createDraftPurchase(input: {
   }>;
 }): Promise<PurchaseWithItems> {
   if (shouldUseSandbox()) return sandboxOps.createDraftPurchase(input);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   if (input.items.length === 0) throw new Error('يجب إضافة مادة خام واحدة على الأقل.');
 
   let totalAmount = 0;
@@ -235,7 +261,7 @@ export async function approvePurchase(
     sandboxOps.approvePurchase(purchaseId, cashSessionId);
     return;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { error } = await supabase.rpc('rpc_approve_purchase', {
     p_purchase_id: purchaseId,
     p_cash_session_id: (cashSessionId ?? null) as unknown as string,
@@ -248,7 +274,7 @@ export async function listSupplierPayments(
   branchId: string,
 ): Promise<SupplierPaymentRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listSupplierPayments(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('supplier_payments')
     .select('*')
@@ -272,7 +298,7 @@ export async function recordSupplierPayment(input: {
   if (shouldUseSandbox()) {
     return sandboxOps.recordSupplierPayment(input).id;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase.rpc('rpc_record_supplier_payment', {
     p_organization_id: input.organizationId,
     p_branch_id: input.branchId,
@@ -294,7 +320,7 @@ export async function recordSupplierPayment(input: {
 
 export async function listRawMaterials(organizationId: string): Promise<RawMaterialRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listRawMaterials();
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('raw_materials')
     .select('*')
@@ -314,7 +340,7 @@ export async function createRawMaterial(input: {
   reorderLevelDefault: number;
 }): Promise<RawMaterialRow> {
   if (shouldUseSandbox()) return sandboxOps.createRawMaterial(input);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('raw_materials')
     .insert({
@@ -343,7 +369,7 @@ export async function listInventorySnapshot(
   breadMovements: ProductInventoryMovementRow[];
 }> {
   if (shouldUseSandbox()) return sandboxOps.listInventorySnapshot(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const [rbRes, rmRes, pbRes, pmRes] = await Promise.all([
     supabase
       .from('inventory_balances')
@@ -402,22 +428,19 @@ export async function recordInventoryAdjustment(input: {
     sandboxOps.recordInventoryAdjustment(input);
     return;
   }
-  const supabase = getSupabaseClient()!;
-  const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)(
-    'rpc_record_inventory_adjustment',
-    {
-      p_organization_id: input.organizationId,
-      p_branch_id: input.branchId,
-      p_raw_material_id: input.rawMaterialId,
-      p_movement_type: input.movementType,
-      p_input_qty: input.inputQty,
-      p_input_unit: input.inputUnit,
-      p_actual_weight_kg: input.actualWeightKg,
-      p_unit_cost: input.unitCost,
-      p_idempotency_key: generateUuidV7(),
-      p_notes: input.notes?.trim() || null,
-    },
-  );
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_record_inventory_adjustment', {
+    p_organization_id: input.organizationId,
+    p_branch_id: input.branchId,
+    p_raw_material_id: input.rawMaterialId,
+    p_movement_type: input.movementType,
+    p_input_qty: input.inputQty,
+    p_input_unit: input.inputUnit,
+    p_actual_weight_kg: (input.actualWeightKg ?? null) as unknown as number,
+    p_unit_cost: input.unitCost,
+    p_idempotency_key: generateUuidV7(),
+    p_notes: input.notes?.trim() || undefined,
+  });
   if (error) throw new Error(error.message);
 }
 
@@ -433,19 +456,16 @@ export async function recordBreadWaste(input: {
     sandboxOps.recordBreadWaste(input);
     return;
   }
-  const supabase = getSupabaseClient()!;
-  const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)(
-    'rpc_record_bread_waste',
-    {
-      p_organization_id: input.organizationId,
-      p_branch_id: input.branchId,
-      p_product_id: input.productId,
-      p_movement_type: input.movementType,
-      p_quantity: input.quantity,
-      p_idempotency_key: generateUuidV7(),
-      p_notes: input.notes?.trim() || null,
-    },
-  );
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_record_bread_waste', {
+    p_organization_id: input.organizationId,
+    p_branch_id: input.branchId,
+    p_product_id: input.productId,
+    p_movement_type: input.movementType,
+    p_quantity: input.quantity,
+    p_idempotency_key: generateUuidV7(),
+    p_notes: input.notes?.trim() || undefined,
+  });
   if (error) throw new Error(error.message);
 }
 
@@ -455,23 +475,27 @@ export async function recordBreadWaste(input: {
 
 export async function listRecipes(organizationId: string): Promise<RecipeWithItems[]> {
   if (shouldUseSandbox()) return sandboxOps.listRecipes();
-  const supabase = getSupabaseClient()!;
-  const [recRes, itemRes] = await Promise.all([
-    supabase
-      .from('recipes')
-      .select('*')
-      .eq('organization_id', organizationId)
-      .order('created_at', { ascending: false }),
-    supabase.from('recipe_items').select('*').eq('organization_id', organizationId),
-  ]);
+  const supabase = requireSupabase();
+  const recRes = await supabase
+    .from('recipes')
+    .select('*')
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false });
   if (recRes.error) throw new Error(recRes.error.message);
+  const recipes = recRes.data ?? [];
+  const recipeIds = recipes.map((r) => r.id);
+  const itemRes =
+    recipeIds.length > 0
+      ? await supabase.from('recipe_items').select('*').in('recipe_id', recipeIds)
+      : { data: [] as RecipeItemRow[], error: null };
+  if (itemRes.error) throw new Error(itemRes.error.message);
   const byRec = new Map<string, NonNullable<typeof itemRes.data>>();
   for (const item of itemRes.data ?? []) {
     const arr = byRec.get(item.recipe_id) ?? [];
     arr.push(item);
     byRec.set(item.recipe_id, arr);
   }
-  return (recRes.data ?? []).map((r) => ({ ...r, items: byRec.get(r.id) ?? [] }));
+  return recipes.map((r) => ({ ...r, items: byRec.get(r.id) ?? [] }));
 }
 
 export async function createRecipe(input: {
@@ -483,7 +507,7 @@ export async function createRecipe(input: {
   items: Array<{ rawMaterialId: string; theoreticalQty: number; unit: RecipeMaterialUnit }>;
 }): Promise<RecipeWithItems> {
   if (shouldUseSandbox()) return sandboxOps.createRecipe(input);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const existing = await listRecipes(input.organizationId);
   const nextVersion =
     existing
@@ -526,18 +550,28 @@ export async function listProductionBatches(
   branchId: string,
 ): Promise<ProductionBatchWithItems[]> {
   if (shouldUseSandbox()) return sandboxOps.listProductionBatches(branchId);
-  const supabase = getSupabaseClient()!;
-  const [batchRes, itemsRes, recRes] = await Promise.all([
+  const supabase = requireSupabase();
+  const [batchRes, recRes] = await Promise.all([
     supabase
       .from('production_batches')
       .select('*')
       .eq('organization_id', organizationId)
       .eq('branch_id', branchId)
       .order('produced_at', { ascending: false }),
-    supabase.from('production_batch_items').select('*').eq('organization_id', organizationId),
     supabase.from('recipes').select('id, name').eq('organization_id', organizationId),
   ]);
   if (batchRes.error) throw new Error(batchRes.error.message);
+  const batches = batchRes.data ?? [];
+  const batchIds = batches.map((b) => b.id);
+  const itemsRes =
+    batchIds.length > 0
+      ? await supabase
+          .from('production_batch_items')
+          .select('*')
+          .in('production_batch_id', batchIds)
+      : { data: [] as ProductionBatchItemRow[], error: null };
+  if (itemsRes.error) throw new Error(itemsRes.error.message);
+
   const recMap = new Map((recRes.data ?? []).map((r) => [r.id, r.name]));
   const itemsByBatch = new Map<string, NonNullable<typeof itemsRes.data>>();
   for (const item of itemsRes.data ?? []) {
@@ -545,7 +579,7 @@ export async function listProductionBatches(
     arr.push(item);
     itemsByBatch.set(item.production_batch_id, arr);
   }
-  return (batchRes.data ?? []).map((b) => ({
+  return batches.map((b) => ({
     ...b,
     recipe_name: recMap.get(b.recipe_id) ?? '—',
     items: itemsByBatch.get(b.id) ?? [],
@@ -565,8 +599,8 @@ export async function createDraftProductionBatch(input: {
   items: Array<{ rawMaterialId: string; theoreticalQty: number; actualQty: number }>;
 }): Promise<ProductionBatchWithItems> {
   if (shouldUseSandbox()) return sandboxOps.createDraftProductionBatch(input);
-  const supabase = getSupabaseClient()!;
-  const batchNumber = `PRD-${input.branchCode}-${Date.now().toString().slice(-5)}`;
+  const supabase = requireSupabase();
+  const batchNumber = generateDocumentNumber('PRD', input.branchCode);
   const { data: batch, error: bErr } = await supabase
     .from('production_batches')
     .insert({
@@ -607,7 +641,7 @@ export async function postProductionBatch(batchId: string): Promise<void> {
     sandboxOps.postProductionBatch(batchId);
     return;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { error } = await supabase.rpc('rpc_post_production_batch', {
     p_batch_id: batchId,
   });
@@ -626,6 +660,8 @@ export async function fetchPosContext(
   products: ProductRow[];
   prices: ProductPriceRow[];
   devices: DeviceRow[];
+  receiptFooterText: string | null;
+  cashVarianceApprovalThreshold: number;
 }> {
   if (shouldUseSandbox()) {
     const { products, prices } = sandboxOps.getProductsAndPrices();
@@ -634,10 +670,12 @@ export async function fetchPosContext(
       products,
       prices,
       devices: sandboxOps.getDevices(branchId),
+      receiptFooterText: null,
+      cashVarianceApprovalThreshold: 5000,
     };
   }
-  const supabase = getSupabaseClient()!;
-  const [bsRes, prodRes, priceRes, devRes] = await Promise.all([
+  const supabase = requireSupabase();
+  const [bsRes, prodRes, priceRes, devRes, orgSetRes] = await Promise.all([
     supabase
       .from('branch_settings')
       .select('*')
@@ -662,12 +700,21 @@ export async function fetchPosContext(
       .eq('organization_id', organizationId)
       .eq('branch_id', branchId)
       .eq('is_active', true),
+    supabase
+      .from('organization_settings')
+      .select('receipt_footer_text, cash_variance_approval_threshold')
+      .eq('organization_id', organizationId)
+      .maybeSingle(),
   ]);
   return {
     branchSettings: bsRes.data ?? null,
     products: prodRes.data ?? [],
     prices: priceRes.data ?? [],
     devices: devRes.data ?? [],
+    receiptFooterText: orgSetRes.data?.receipt_footer_text ?? null,
+    cashVarianceApprovalThreshold: Number(
+      orgSetRes.data?.cash_variance_approval_threshold ?? 5000,
+    ),
   };
 }
 
@@ -676,7 +723,7 @@ export async function listCashSessions(
   branchId: string,
 ): Promise<CashSessionRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listCashSessions(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('cash_sessions')
     .select('*')
@@ -697,8 +744,8 @@ export async function openCashSession(input: {
   if (shouldUseSandbox()) {
     return sandboxOps.openCashSession(input).id;
   }
-  const supabase = getSupabaseClient()!;
-  const sessionNumber = `SH-${input.branchCode}-${Date.now().toString().slice(-5)}`;
+  const supabase = requireSupabase();
+  const sessionNumber = generateDocumentNumber('SH', input.branchCode);
   const { data, error } = await supabase.rpc('rpc_open_cash_session', {
     p_organization_id: input.organizationId,
     p_branch_id: input.branchId,
@@ -719,7 +766,7 @@ export async function closeCashSession(input: {
   if (shouldUseSandbox()) {
     return sandboxOps.closeCashSession(input);
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase.rpc('rpc_close_cash_session', {
     p_session_id: input.sessionId,
     p_actual_cash: round2(input.actualCash),
@@ -734,7 +781,7 @@ export async function listCashTransactions(
   branchId: string,
 ): Promise<CashTransactionRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listCashTransactions(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('cash_transactions')
     .select('*')
@@ -751,7 +798,7 @@ export async function listCashHandovers(
   branchId: string,
 ): Promise<CashHandoverRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listCashHandovers(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('cash_handovers')
     .select('*')
@@ -774,19 +821,16 @@ export async function recordCashHandover(input: {
     sandboxOps.recordCashHandover(input);
     return;
   }
-  const supabase = getSupabaseClient()!;
-  const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)(
-    'rpc_record_cash_handover',
-    {
-      p_organization_id: input.organizationId,
-      p_branch_id: input.branchId,
-      p_cash_session_id: input.cashSessionId,
-      p_amount: round2(input.amount),
-      p_handover_type: input.handoverType,
-      p_idempotency_key: generateUuidV7(),
-      p_notes: input.notes?.trim() || null,
-    },
-  );
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_record_cash_handover', {
+    p_organization_id: input.organizationId,
+    p_branch_id: input.branchId,
+    p_cash_session_id: input.cashSessionId,
+    p_amount: round2(input.amount),
+    p_handover_type: input.handoverType,
+    p_idempotency_key: generateUuidV7(),
+    p_notes: input.notes?.trim() || undefined,
+  });
   if (error) throw new Error(error.message);
 }
 
@@ -799,7 +843,7 @@ export async function rejectCashEvent(
     sandboxOps.rejectCashEvent(entityType, entityId, reason);
     return;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { error } = await supabase.rpc('rpc_reject_cash_event', {
     p_entity_type: entityType,
     p_entity_id: entityId,
@@ -813,23 +857,33 @@ export async function listSales(
   branchId: string,
 ): Promise<SaleWithItems[]> {
   if (shouldUseSandbox()) return sandboxOps.listSales(branchId);
-  const supabase = getSupabaseClient()!;
-  const [salesRes, itemsRes, recRes] = await Promise.all([
-    supabase
-      .from('sales')
-      .select('*')
-      .eq('organization_id', organizationId)
-      .eq('branch_id', branchId)
-      .order('local_created_at', { ascending: false })
-      .limit(100),
-    supabase.from('sale_items').select('*').eq('organization_id', organizationId),
-    supabase
-      .from('customer_credit_receipts')
-      .select('sale_id, amount')
-      .eq('organization_id', organizationId)
-      .eq('branch_id', branchId),
-  ]);
+  const supabase = requireSupabase();
+  const salesRes = await supabase
+    .from('sales')
+    .select('*')
+    .eq('organization_id', organizationId)
+    .eq('branch_id', branchId)
+    .order('local_created_at', { ascending: false })
+    .limit(100);
   if (salesRes.error) throw new Error(salesRes.error.message);
+  const salesRows = salesRes.data ?? [];
+  const saleIds = salesRows.map((s) => s.id);
+  const [itemsRes, recRes] =
+    saleIds.length > 0
+      ? await Promise.all([
+          supabase.from('sale_items').select('*').in('sale_id', saleIds),
+          supabase
+            .from('customer_credit_receipts')
+            .select('sale_id, amount')
+            .in('sale_id', saleIds),
+        ])
+      : [
+          { data: [] as SaleItemRow[], error: null },
+          { data: [] as Array<{ sale_id: string; amount: number }>, error: null },
+        ];
+  if (itemsRes.error) throw new Error(itemsRes.error.message);
+  if (recRes.error) throw new Error(recRes.error.message);
+
   const itemsBySale = new Map<string, NonNullable<typeof itemsRes.data>>();
   for (const item of itemsRes.data ?? []) {
     const arr = itemsBySale.get(item.sale_id) ?? [];
@@ -840,7 +894,7 @@ export async function listSales(
   for (const r of recRes.data ?? []) {
     collectedBySale.set(r.sale_id, round2((collectedBySale.get(r.sale_id) ?? 0) + r.amount));
   }
-  return (salesRes.data ?? []).map((s) => ({
+  return salesRows.map((s) => ({
     ...s,
     items: itemsBySale.get(s.id) ?? [],
     collected_credit_amount: collectedBySale.get(s.id) ?? 0,
@@ -865,7 +919,7 @@ export async function createPosSale(input: {
   deviceCode: string;
 }): Promise<SaleWithItems> {
   if (shouldUseSandbox()) return sandboxOps.createPosSale(input);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const calc = computePosPaymentBreakdown({
     quantity: input.quantity,
     unitPriceSdg: input.unitPrice,
@@ -879,35 +933,40 @@ export async function createPosSale(input: {
     throw new Error(calc.errorAr ?? 'تفاصيل الدفع غير متزنة.');
   }
 
-  const saleNumber = `${input.branchCode}-${input.deviceCode || 'WEB'}-${Date.now().toString().slice(-5)}`;
+  const saleNumber = generateDocumentNumber(input.branchCode, input.deviceCode || 'WEB');
   const now = new Date().toISOString();
-  const { data: saleId, error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: string | null; error: { message: string } | null }>)(
-    'rpc_create_pos_sale',
-    {
-      p_organization_id: input.organizationId,
-      p_branch_id: input.branchId,
-      p_cash_session_id: input.cashSessionId,
-      p_product_id: input.productId,
-      p_product_price_id: input.productPriceId,
-      p_quantity: input.quantity,
-      p_unit_price: input.unitPrice,
-      p_payment_method: input.paymentMethod,
-      p_cash_received_amount: calc.cashReceivedSdg,
-      p_bank_transfer_amount: calc.bankTransferSdg,
-      p_change_amount: calc.changeAmountSdg,
-      p_remaining_amount: calc.remainingAmountSdg,
-      p_sale_number: saleNumber,
-      p_idempotency_key: generateUuidV7(),
-      p_device_id: input.deviceId,
-      p_local_created_at: now,
-    },
-  );
+  const { data: saleId, error } = await supabase.rpc('rpc_create_pos_sale', {
+    p_organization_id: input.organizationId,
+    p_branch_id: input.branchId,
+    p_cash_session_id: input.cashSessionId,
+    p_product_id: input.productId,
+    p_product_price_id: input.productPriceId,
+    p_quantity: input.quantity,
+    p_unit_price: input.unitPrice,
+    p_payment_method: input.paymentMethod,
+    p_cash_received_amount: calc.cashReceivedSdg,
+    p_bank_transfer_amount: calc.bankTransferSdg,
+    p_change_amount: calc.changeAmountSdg,
+    p_remaining_amount: calc.remainingAmountSdg,
+    p_sale_number: saleNumber,
+    p_idempotency_key: generateUuidV7(),
+    p_device_id: input.deviceId ?? undefined,
+    p_local_created_at: now,
+  });
   if (error || !saleId) throw new Error(error?.message ?? 'تعذر تسجيل عملية البيع.');
 
-  const list = await listSales(input.organizationId, input.branchId);
-  const created = list.find((s) => s.id === saleId);
-  if (!created) throw new Error('تم تسجيل البيع ولكن تعذر استرجاع الفاتورة.');
-  return created;
+  const [saleRes, saleItemsRes] = await Promise.all([
+    supabase.from('sales').select('*').eq('id', saleId).single(),
+    supabase.from('sale_items').select('*').eq('sale_id', saleId),
+  ]);
+  if (saleRes.error || !saleRes.data) {
+    throw new Error(saleRes.error?.message ?? 'تم تسجيل البيع ولكن تعذر استرجاع الفاتورة.');
+  }
+  return {
+    ...saleRes.data,
+    items: saleItemsRes.data ?? [],
+    collected_credit_amount: 0,
+  };
 }
 
 export async function listCustomerCreditReceipts(
@@ -915,7 +974,7 @@ export async function listCustomerCreditReceipts(
   branchId: string,
 ): Promise<CustomerCreditReceiptRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listCustomerCreditReceipts(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('customer_credit_receipts')
     .select('*')
@@ -938,19 +997,16 @@ export async function recordCustomerCreditReceipt(input: {
     sandboxOps.recordCustomerCreditReceipt(input);
     return;
   }
-  const supabase = getSupabaseClient()!;
-  const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)(
-    'rpc_record_customer_credit_receipt',
-    {
-      p_organization_id: input.organizationId,
-      p_branch_id: input.branchId,
-      p_sale_id: input.saleId,
-      p_cash_session_id: input.cashSessionId,
-      p_payment_method: input.paymentMethod,
-      p_amount: round2(input.amount),
-      p_idempotency_key: generateUuidV7(),
-    },
-  );
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_record_customer_credit_receipt', {
+    p_organization_id: input.organizationId,
+    p_branch_id: input.branchId,
+    p_sale_id: input.saleId,
+    p_cash_session_id: (input.cashSessionId ?? null) as unknown as string,
+    p_payment_method: input.paymentMethod,
+    p_amount: round2(input.amount),
+    p_idempotency_key: generateUuidV7(),
+  });
   if (error) throw new Error(error.message);
 }
 
@@ -959,7 +1015,7 @@ export async function listApprovals(
   branchId: string,
 ): Promise<ApprovalRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listApprovals(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('approvals')
     .select('*')
@@ -975,14 +1031,11 @@ export async function requestSaleVoid(saleId: string, reason: string): Promise<v
     sandboxOps.requestSaleVoid(saleId, reason);
     return;
   }
-  const supabase = getSupabaseClient()!;
-  const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)(
-    'rpc_request_sale_void',
-    {
-      p_sale_id: saleId,
-      p_reason: reason.trim(),
-    },
-  );
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_request_sale_void', {
+    p_sale_id: saleId,
+    p_reason: reason.trim(),
+  });
   if (error) throw new Error(error.message);
 }
 
@@ -995,7 +1048,7 @@ export async function decideApproval(
     sandboxOps.decideApproval(approvalId, decision, notes);
     return;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { error } = await supabase.rpc('rpc_decide_approval', {
     p_approval_id: approvalId,
     p_decision: decision,
@@ -1012,7 +1065,7 @@ export async function listExpenseCategories(
   organizationId: string,
 ): Promise<ExpenseCategoryRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listExpenseCategories();
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('expense_categories')
     .select('*')
@@ -1027,7 +1080,7 @@ export async function listExpenses(
   branchId: string,
 ): Promise<ExpenseRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listExpenses(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('expenses')
     .select('*')
@@ -1051,7 +1104,7 @@ export async function recordExpense(input: {
   if (shouldUseSandbox()) {
     return sandboxOps.recordExpense(input).id;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase.rpc('rpc_record_expense', {
     p_organization_id: input.organizationId,
     p_branch_id: input.branchId,
@@ -1073,7 +1126,7 @@ export async function listEmployees(
   branchId: string,
 ): Promise<EmployeeRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listEmployees(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('employees')
     .select('*')
@@ -1096,7 +1149,7 @@ export async function createEmployee(input: {
   hiredAt: string;
 }): Promise<EmployeeRow> {
   if (shouldUseSandbox()) return sandboxOps.createEmployee(input);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('employees')
     .insert({
@@ -1122,7 +1175,7 @@ export async function listEmployeePayments(
   branchId: string,
 ): Promise<EmployeePaymentRow[]> {
   if (shouldUseSandbox()) return sandboxOps.listEmployeePayments(branchId);
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('employee_payments')
     .select('*')
@@ -1146,7 +1199,7 @@ export async function recordEmployeePayment(input: {
   if (shouldUseSandbox()) {
     return sandboxOps.recordEmployeePayment(input).id;
   }
-  const supabase = getSupabaseClient()!;
+  const supabase = requireSupabase();
   const { data, error } = await supabase.rpc('rpc_record_employee_payment', {
     p_organization_id: input.organizationId,
     p_branch_id: input.branchId,

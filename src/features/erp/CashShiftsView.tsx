@@ -68,6 +68,7 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
   const [sales, setSales] = useState<SaleWithItems[]>([]);
   const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
   const [defaultDeviceId, setDefaultDeviceId] = useState<string | null>(null);
+  const [varianceThreshold, setVarianceThreshold] = useState<number>(5000);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
@@ -105,6 +106,7 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
       setSales(sls);
       setApprovals(apps);
       setDefaultDeviceId(posCtx.devices[0]?.id ?? null);
+      setVarianceThreshold(posCtx.cashVarianceApprovalThreshold);
     } catch (err) {
       setFeedback({
         tone: 'error',
@@ -153,8 +155,8 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
 
   const liveCloseVariance = useMemo(() => {
     if (!openSession || actualCash === '') return null;
-    return computeCashShiftVariance(expectedCash, Number(actualCash) || 0, 0);
-  }, [openSession, expectedCash, actualCash]);
+    return computeCashShiftVariance(expectedCash, Number(actualCash) || 0, varianceThreshold);
+  }, [openSession, expectedCash, actualCash, varianceThreshold]);
 
   const openCreditSales = useMemo(
     () =>

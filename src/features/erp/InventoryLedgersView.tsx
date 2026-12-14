@@ -95,7 +95,7 @@ export function InventoryLedgersView({ locale }: InventoryLedgersViewProps) {
   const [breadNotes, setBreadNotes] = useState('');
 
   const canAdjust = hasPermission('inventory:adjust');
-  const canManageCatalog = hasPermission('org:manage') || hasPermission('inventory:adjust');
+  const canManageCatalog = hasPermission('org:manage');
 
   const refreshData = useCallback(async () => {
     if (!organizationId || !activeBranchId) return;

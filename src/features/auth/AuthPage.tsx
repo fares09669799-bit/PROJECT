@@ -125,17 +125,17 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
           </div>
         </div>
 
-        {!envConfig.isSupabaseConfigured && (
+        {!envConfig.isSupabaseConfigured && import.meta.env.DEV && (
           <Card className="border-amber-300/80 bg-amber-50/70">
             <div className="space-y-3">
               <div>
                 <p className="text-sm font-bold text-stone-900">
-                  {isArabic ? 'بيئة تشغيل المرحلة الرابعة' : 'Phase 4 Operational Workspace'}
+                  {isArabic ? 'معاينة التطوير المحلية (بدون Supabase)' : 'Local Dev Preview (No Supabase)'}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-stone-600">
                   {isArabic
-                    ? 'يمكنك استعراض واختبار نقطة البيع، المشتريات بالأوزان الفعلية، المخزون المزدوج، الإنتاج، الصندوق، والمصروفات مباشرة.'
-                    : 'Explore POS, weight-verified purchases, dual inventory, production, cash shifts, and payroll immediately.'}
+                    ? 'متاح في وضع التطوير المحلي فقط عند غياب متغيرات بيئة Supabase.'
+                    : 'Available only in local development builds when Supabase env vars are unset.'}
                 </p>
               </div>
               <Button
@@ -144,9 +144,18 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
                 className="w-full"
                 onClick={enterSandboxMode}
               >
-                {isArabic ? 'دخول منصة المخابز — المرحلة 4' : 'Enter Bakery Workspace — Phase 4'}
+                {isArabic ? 'تشغيل وضع المعاينة المحلي (DEV)' : 'Enter Local Dev Preview'}
               </Button>
             </div>
+          </Card>
+        )}
+        {!envConfig.isSupabaseConfigured && import.meta.env.PROD && (
+          <Card className="border-rose-300 bg-rose-50">
+            <p className="text-xs font-semibold text-rose-900">
+              {isArabic
+                ? 'إعدادات الاتصال بقاعدة البيانات (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) غير مهيأة في بيئة الإنتاج.'
+                : 'Supabase connection environment variables are not configured for production.'}
+            </p>
           </Card>
         )}
 

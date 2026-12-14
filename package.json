@@ -9,6 +9,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "build": "tsc -b && vite build",
+    "test": "node --test --experimental-strip-types src/domain/erpMath.test.ts src/domain/posReceipt.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

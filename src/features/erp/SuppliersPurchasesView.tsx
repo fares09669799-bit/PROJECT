@@ -576,7 +576,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                     </select>
                   </FieldWrapper>
 
-                  {paymentMethod === 'partial' ? (
+                  {paymentMethod === 'partial' && (
                     <FieldWrapper label={isArabic ? 'المبلغ المدفوع مقدماً (SDG)' : 'Initial Paid (SDG)'}>
                       <TextInput
                         type="number"
@@ -586,28 +586,28 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                         onChange={(e) => setInitialPaidAmount(e.target.value)}
                       />
                     </FieldWrapper>
-                  ) : (
-                    <FieldWrapper label={isArabic ? 'مرفق الفاتورة (صورة / PDF)' : 'Invoice Attachment'}>
-                      <label className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100">
-                        <FileUp className="h-4 w-4 text-amber-800" />
-                        <span>
-                          {attachmentPaths.length > 0
-                            ? isArabic
-                              ? `${attachmentPaths.length} مرفق جاهز`
-                              : `${attachmentPaths.length} file(s) attached`
-                            : isArabic
-                              ? 'رفع صورة الفاتورة'
-                              : 'Upload Attachment'}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*,.pdf"
-                          className="sr-only"
-                          onChange={(e) => void handleUploadAttachment(e.target.files?.[0] ?? null)}
-                        />
-                      </label>
-                    </FieldWrapper>
                   )}
+
+                  <FieldWrapper label={isArabic ? 'مرفق الفاتورة (صورة / PDF)' : 'Invoice Attachment'}>
+                    <label className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100">
+                      <FileUp className="h-4 w-4 text-amber-800" />
+                      <span>
+                        {attachmentPaths.length > 0
+                          ? isArabic
+                            ? `${attachmentPaths.length} مرفق جاهز`
+                            : `${attachmentPaths.length} file(s) attached`
+                          : isArabic
+                            ? 'رفع صورة الفاتورة'
+                            : 'Upload Attachment'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*,.pdf"
+                        className="sr-only"
+                        onChange={(e) => void handleUploadAttachment(e.target.files?.[0] ?? null)}
+                      />
+                    </label>
+                  </FieldWrapper>
                 </div>
 
                 <div className="space-y-3">
@@ -808,6 +808,9 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                           <p className="font-bold text-stone-900 tabular-nums">{p.invoice_number}</p>
                           <p className="text-xs text-stone-500">
                             {formatKhartoumDateTime(p.purchase_date, locale)}
+                            {Array.isArray(p.attachment_paths) &&
+                              p.attachment_paths.length > 0 &&
+                              ` · ${p.attachment_paths.length} ${isArabic ? 'مرفق' : 'file(s)'}`}
                           </p>
                         </td>
                         <td className="py-3 pe-3 text-stone-800">{p.supplier_name ?? '—'}</td>

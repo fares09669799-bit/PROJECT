@@ -1,6 +1,6 @@
 import type { PosPaymentMethod, PosReceiptPayload, ThermalPaperWidth } from '../types/erp';
-import { formatSdgCurrency } from '../utils/currency';
-import { formatKhartoumDateTime } from '../utils/datetime';
+import { formatSdgCurrency } from '../utils/currency.ts';
+import { formatKhartoumDateTime } from '../utils/datetime.ts';
 
 export function getPaymentMethodLabelAr(method: PosPaymentMethod): string {
   switch (method) {
