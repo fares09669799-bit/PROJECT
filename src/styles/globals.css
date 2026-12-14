@@ -3,7 +3,7 @@
 @theme {
   --font-sans: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
   --color-bakery-primary: #92400e;
-  --color-bakery-surface: #fffbeb;
+  --color-bakery-surface: #faf8f5;
 }
 
 @layer base {
@@ -14,5 +14,52 @@
   body {
     margin: 0;
     min-height: 100vh;
+    background-color: #faf8f5;
+    color: #1c1917;
+  }
+}
+
+/* Tabular numeral enforcement for all financial & inventory metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thermal Receipt RTL Print Rules (58mm / 80mm) */
+@media print {
+  @page {
+    margin: 0;
+    size: auto;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .thermal-receipt-print-sheet,
+  .thermal-receipt-print-sheet * {
+    visibility: visible;
+  }
+
+  .thermal-receipt-print-sheet {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    margin: 0;
+    padding: 4mm;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+    direction: rtl;
+  }
+
+  .thermal-receipt-58mm {
+    width: 58mm !important;
+    font-size: 11px !important;
+  }
+
+  .thermal-receipt-80mm {
+    width: 80mm !important;
+    font-size: 12px !important;
   }
 }

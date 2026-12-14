@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
+import { envConfig } from '../../config/env';
 import { useAuth } from '../../services/auth/useAuth';
 import type { AppLocale } from '../../types/common';
 
@@ -20,6 +20,7 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
     signInWithEmail,
     signUpOwnerAccount,
     unlockOfflineSession,
+    enterSandboxMode,
     error: authError,
   } = useAuth();
 
@@ -107,19 +108,47 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
             <div>
               <h1 className="text-lg font-bold text-stone-900">BakeManager V2.0</h1>
               <p className="text-xs text-stone-500">
-                {isArabic ? 'منصة إدارة المخابز البلدية — SDG' : 'Municipal Bakery ERP/POS — SDG'}
+                {isArabic ? 'منصة إدارة المخابز البلدية · SDG' : 'Municipal Bakery ERP/POS · SDG'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge tone={isOnline ? 'success' : 'danger'}>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600">
+              <span
+                className={`h-2 w-2 rounded-full ${isOnline ? 'bg-emerald-600' : 'bg-rose-600'}`}
+              />
               {isOnline ? (isArabic ? 'متصل' : 'Online') : isArabic ? 'غير متصل' : 'Offline'}
-            </Badge>
+            </span>
             <Button variant="ghost" onClick={onToggleLocale}>
               {isArabic ? 'EN' : 'عربي'}
             </Button>
           </div>
         </div>
+
+        {!envConfig.isSupabaseConfigured && (
+          <Card className="border-amber-300/80 bg-amber-50/70">
+            <div className="space-y-3">
+              <div>
+                <p className="text-sm font-bold text-stone-900">
+                  {isArabic ? 'بيئة تشغيل المرحلة الرابعة' : 'Phase 4 Operational Workspace'}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                  {isArabic
+                    ? 'يمكنك استعراض واختبار نقطة البيع، المشتريات بالأوزان الفعلية، المخزون المزدوج، الإنتاج، الصندوق، والمصروفات مباشرة.'
+                    : 'Explore POS, weight-verified purchases, dual inventory, production, cash shifts, and payroll immediately.'}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                className="w-full"
+                onClick={enterSandboxMode}
+              >
+                {isArabic ? 'دخول منصة المخابز — المرحلة 4' : 'Enter Bakery Workspace — Phase 4'}
+              </Button>
+            </div>
+          </Card>
+        )}
 
         <Card>
           <div className="mb-5 flex gap-1.5 rounded-xl bg-amber-50 p-1 text-xs font-semibold">

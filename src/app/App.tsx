@@ -4,6 +4,12 @@ import { Card } from '../components/ui/Card';
 import { SHELL_NAV_ITEMS } from '../config/app.config';
 import { AuthPage } from '../features/auth/AuthPage';
 import { OnboardingOrgPage } from '../features/auth/OnboardingOrgPage';
+import { CashShiftsView } from '../features/erp/CashShiftsView';
+import { ExpensesPayrollView } from '../features/erp/ExpensesPayrollView';
+import { InventoryLedgersView } from '../features/erp/InventoryLedgersView';
+import { PosTerminalView } from '../features/erp/PosTerminalView';
+import { RecipesProductionView } from '../features/erp/RecipesProductionView';
+import { SuppliersPurchasesView } from '../features/erp/SuppliersPurchasesView';
 import { AccessOverviewView } from '../features/org/AccessOverviewView';
 import { BakeriesBranchesView } from '../features/org/BakeriesBranchesView';
 import { DevicesProvisioningView } from '../features/org/DevicesProvisioningView';
@@ -12,12 +18,12 @@ import { UsersRbacView } from '../features/org/UsersRbacView';
 import { useDirection } from '../hooks/useDirection';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { usePwaInstall } from '../hooks/usePwaInstall';
-import { useAuth } from '../services/auth/useAuth';
 import { getRoleLabelAr } from '../services/auth/rbacService';
+import { useAuth } from '../services/auth/useAuth';
 import type { ShellNavSectionId } from '../types/common';
 
 export function App() {
-  const { locale, direction, toggleLocale } = useDirection();
+  const { locale, toggleLocale } = useDirection();
   const networkStatus = useNetworkStatus();
   const pwaState = usePwaInstall();
   const {
@@ -29,7 +35,7 @@ export function App() {
     lockOfflineSession,
   } = useAuth();
 
-  const [selectedSection, setSelectedSection] = useState<ShellNavSectionId>('access-overview');
+  const [selectedSection, setSelectedSection] = useState<ShellNavSectionId>('pos-terminal');
   const isArabic = locale === 'ar';
   const isOfflineUnlocked = status === 'offline_unlocked';
 
@@ -50,7 +56,7 @@ export function App() {
 
   if (status === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-amber-50/40 p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[#faf8f5] p-6">
         <Card className="w-full max-w-sm text-center">
           <p className="text-sm font-semibold text-stone-700">
             {isArabic ? 'جاري التحقق من الجلسة والصلاحيات...' : 'Verifying session & RBAC...'}
@@ -89,7 +95,6 @@ export function App() {
   return (
     <AppShell
       locale={locale}
-      direction={direction}
       navItems={visibleNavItems}
       activeSection={activeSection}
       networkStatus={networkStatus}
@@ -108,6 +113,24 @@ export function App() {
         }
       }}
     >
+      {activeSection === 'pos-terminal' && !isOfflineUnlocked && (
+        <PosTerminalView locale={locale} />
+      )}
+      {activeSection === 'cash-shifts' && !isOfflineUnlocked && (
+        <CashShiftsView locale={locale} />
+      )}
+      {activeSection === 'suppliers-purchases' && !isOfflineUnlocked && (
+        <SuppliersPurchasesView locale={locale} />
+      )}
+      {activeSection === 'inventory-ledgers' && !isOfflineUnlocked && (
+        <InventoryLedgersView locale={locale} />
+      )}
+      {activeSection === 'recipes-production' && !isOfflineUnlocked && (
+        <RecipesProductionView locale={locale} />
+      )}
+      {activeSection === 'expenses-payroll' && !isOfflineUnlocked && (
+        <ExpensesPayrollView locale={locale} />
+      )}
       {activeSection === 'access-overview' && <AccessOverviewView locale={locale} />}
       {activeSection === 'bakeries-branches' && !isOfflineUnlocked && (
         <BakeriesBranchesView locale={locale} />

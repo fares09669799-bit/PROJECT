@@ -1,3 +1,17 @@
+import {
+  Boxes,
+  Building2,
+  Flame,
+  Receipt,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Tag,
+  Truck,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import type { AppLocale, ShellNavItem, ShellNavSectionId } from '../../types/common';
 
 interface MobileBottomNavProps {
@@ -6,6 +20,34 @@ interface MobileBottomNavProps {
   locale: AppLocale;
   onSelectSection: (section: ShellNavSectionId) => void;
 }
+
+const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
+  'pos-terminal': ShoppingBag,
+  'cash-shifts': Wallet,
+  'suppliers-purchases': Truck,
+  'inventory-ledgers': Boxes,
+  'recipes-production': Flame,
+  'expenses-payroll': Receipt,
+  'access-overview': ShieldCheck,
+  'bakeries-branches': Building2,
+  'users-rbac': Users,
+  'products-pricing': Tag,
+  'devices-provisioning': Smartphone,
+};
+
+const SHORT_LABELS: Record<ShellNavSectionId, { ar: string; en: string }> = {
+  'pos-terminal': { ar: 'البيع', en: 'POS' },
+  'cash-shifts': { ar: 'الصندوق', en: 'Cash' },
+  'suppliers-purchases': { ar: 'المشتريات', en: 'Purchases' },
+  'inventory-ledgers': { ar: 'المخزون', en: 'Stock' },
+  'recipes-production': { ar: 'الإنتاج', en: 'Produce' },
+  'expenses-payroll': { ar: 'المصروفات', en: 'Costs' },
+  'access-overview': { ar: 'الهوية', en: 'Access' },
+  'bakeries-branches': { ar: 'الفروع', en: 'Branches' },
+  'users-rbac': { ar: 'المستخدمون', en: 'Staff' },
+  'products-pricing': { ar: 'الأسعار', en: 'Prices' },
+  'devices-provisioning': { ar: 'الأجهزة', en: 'Devices' },
+};
 
 export function MobileBottomNav({
   items,
@@ -18,20 +60,23 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={isArabic ? 'التنقل السريع' : 'Mobile Navigation'}
-      className="fixed inset-x-0 bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-amber-200 bg-white/95 px-2 py-1.5 backdrop-blur-xs md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-1.5 py-1 backdrop-blur-xs md:hidden"
     >
       {items.map((item) => {
         const isActive = item.id === activeSection;
+        const Icon = SECTION_ICONS[item.id];
+        const shortLabel = SHORT_LABELS[item.id];
         return (
           <button
             key={item.id}
             type="button"
             onClick={() => onSelectSection(item.id)}
-            className={`flex min-w-20 flex-1 flex-col items-center justify-center rounded-xl px-2 py-2 text-center text-[11px] font-semibold transition-colors ${
-              isActive ? 'bg-amber-100 text-amber-950' : 'text-stone-600 hover:bg-amber-50'
+            className={`flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-center text-[11px] font-semibold transition-colors ${
+              isActive ? 'bg-amber-800 text-white' : 'text-stone-600 hover:bg-stone-100'
             }`}
           >
-            <span className="line-clamp-2">{isArabic ? item.labelAr : item.labelEn}</span>
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{isArabic ? shortLabel.ar : shortLabel.en}</span>
           </button>
         );
       })}

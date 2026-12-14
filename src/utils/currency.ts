@@ -18,6 +18,8 @@ export function formatSdgCurrency(amount: number, locale: AppLocale = 'ar'): str
   return locale === 'ar' ? `${formattedNumber} ج.س (${SDG_CURRENCY_CODE})` : `${formattedNumber} ${SDG_CURRENCY_CODE}`;
 }
 
+export const formatSdg = formatSdgCurrency;
+
 /**
  * Computes loaf sale total deterministically: Total = Quantity * Unit Price.
  * Rounds to 2 decimal places for exact SDG representation.

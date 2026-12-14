@@ -5,16 +5,24 @@ export type TextDirection = 'rtl' | 'ltr';
 export type ThemeMode = 'light' | 'system';
 
 export type ShellNavSectionId =
+  | 'pos-terminal'
+  | 'cash-shifts'
+  | 'suppliers-purchases'
+  | 'inventory-ledgers'
+  | 'recipes-production'
+  | 'expenses-payroll'
   | 'access-overview'
   | 'bakeries-branches'
   | 'users-rbac'
   | 'products-pricing'
   | 'devices-provisioning';
 
+export type ShellNavGroup = 'operations' | 'organization';
+
 export interface ShellNavItem {
   id: ShellNavSectionId;
+  group: ShellNavGroup;
   labelAr: string;
   labelEn: string;
-  phaseBadge: string;
   requiredPermissions?: readonly PermissionCode[];
 }

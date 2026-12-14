@@ -8,6 +8,7 @@ import type {
 
 export interface AuthContextValue extends AuthState {
   hasProvisionedOfflineDevice: boolean;
+  isSandboxMode: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpOwnerAccount: (input: {
     email: string;
@@ -20,6 +21,7 @@ export interface AuthContextValue extends AuthState {
   refreshAccessContext: (preferredOrgId?: string | null) => Promise<UserAccessContext | null>;
   unlockOfflineSession: (pin: string) => Promise<OfflineAuthEnvelope>;
   lockOfflineSession: () => void;
+  enterSandboxMode: () => void;
   hasPermission: (permission: PermissionCode) => boolean;
 }
 

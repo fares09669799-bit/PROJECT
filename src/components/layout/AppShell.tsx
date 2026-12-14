@@ -3,7 +3,6 @@ import type {
   AppLocale,
   ShellNavItem,
   ShellNavSectionId,
-  TextDirection,
 } from '../../types/common';
 import type { NetworkStatusSnapshot } from '../../types/offline';
 import type { PwaInstallState } from '../../types/pwa';
@@ -13,7 +12,6 @@ import { TopBar } from './TopBar';
 
 interface AppShellProps {
   locale: AppLocale;
-  direction: TextDirection;
   navItems: readonly ShellNavItem[];
   activeSection: ShellNavSectionId;
   networkStatus: NetworkStatusSnapshot;
@@ -30,7 +28,6 @@ interface AppShellProps {
 
 export function AppShell({
   locale,
-  direction,
   navItems,
   activeSection,
   networkStatus,
@@ -44,8 +41,16 @@ export function AppShell({
   onSignOutOrLock,
   children,
 }: AppShellProps) {
+  const isArabic = locale === 'ar';
+  const activeNav = navItems.find((i) => i.id === activeSection);
+  const activeTitle = activeNav
+    ? isArabic
+      ? activeNav.labelAr
+      : activeNav.labelEn
+    : 'BakeManager';
+
   return (
-    <div className="flex min-h-screen bg-amber-50/40 text-stone-900">
+    <div className="flex min-h-screen bg-[#faf8f5] text-stone-900">
       <Sidebar
         items={navItems}
         activeSection={activeSection}
@@ -55,10 +60,10 @@ export function AppShell({
         onSelectSection={onSelectSection}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
         <TopBar
           locale={locale}
-          direction={direction}
+          activeTitle={activeTitle}
           networkStatus={networkStatus}
           pwaState={pwaState}
           userName={userName}

@@ -9,20 +9,63 @@ import {
   loadProvisionedOfflineContext,
   unlockWithOfflinePin,
 } from '../offline/offlinePin';
+import { createSandboxAccessContext, setSandboxRuntimeActive } from '../erp/sandboxStore';
 import { getSupabaseClient } from '../supabase/client';
 import { fetchUserAccessContext } from './rbacService';
 import { AuthContext, type AuthContextValue } from './useAuth';
 
+function isAutostartUrl(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('autostart') === '1'
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({
-    status: 'loading',
-    session: null,
-    user: null,
-    access: null,
-    offlineEnvelope: null,
-    error: null,
+  const [isSandboxMode, setIsSandboxMode] = useState<boolean>(() => {
+    if (isAutostartUrl()) {
+      setSandboxRuntimeActive(true);
+      return true;
+    }
+    return false;
+  });
+
+  const [state, setState] = useState<AuthState>(() => {
+    if (isAutostartUrl()) {
+      setSandboxRuntimeActive(true);
+      return {
+        status: 'authenticated',
+        session: null,
+        user: null,
+        access: createSandboxAccessContext(),
+        offlineEnvelope: null,
+        error: null,
+      };
+    }
+    return {
+      status: 'loading',
+      session: null,
+      user: null,
+      access: null,
+      offlineEnvelope: null,
+      error: null,
+    };
   });
   const [hasProvisionedOfflineDevice, setHasProvisionedOfflineDevice] = useState(false);
+
+  const enterSandboxMode = useCallback(() => {
+    setSandboxRuntimeActive(true);
+    const access = createSandboxAccessContext();
+    setIsSandboxMode(true);
+    setState({
+      status: 'authenticated',
+      session: null,
+      user: null,
+      access,
+      offlineEnvelope: null,
+      error: null,
+    });
+  }, []);
 
   const loadSessionAndAccess = useCallback(
     async (session: Session | null, preferredOrgId?: string | null) => {
@@ -44,6 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const access = await fetchUserAccessContext(session.user.id, preferredOrgId);
         const { envelope, isExpired } = await loadProvisionedOfflineContext();
         setHasProvisionedOfflineDevice(Boolean(envelope) && !isExpired);
+        setSandboxRuntimeActive(false);
+        setIsSandboxMode(false);
         setState({
           status: 'authenticated',
           session,
@@ -70,6 +115,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (isAutostartUrl()) {
+      return;
+    }
     const supabase = getSupabaseClient();
     let mounted = true;
 
@@ -83,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           user: null,
           access: null,
           offlineEnvelope: null,
-          error: 'إعدادات Supabase غير مكتملة في .env.local',
+          error: null,
         });
       });
       return () => {
@@ -112,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithEmail = useCallback(async (email: string, password: string) => {
     const supabase = getSupabaseClient();
     if (!supabase) {
-      throw new Error('عميل Supabase غير مهيأ.');
+      throw new Error('إعدادات Supabase غير مضبوطة بعد. يمكنك تشغيل وضع التشغيل المحلي للمعاينة.');
     }
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
@@ -169,6 +217,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (supabase) {
       await supabase.auth.signOut();
     }
+    setSandboxRuntimeActive(false);
+    setIsSandboxMode(false);
     setState((prev) => ({
       ...prev,
       status: 'unauthenticated',
@@ -182,13 +232,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshAccessContext = useCallback(
     async (preferredOrgId?: string | null) => {
+      if (isSandboxMode) {
+        const access = createSandboxAccessContext();
+        setState((prev) => ({ ...prev, access }));
+        return access;
+      }
       if (!state.session) return null;
       return loadSessionAndAccess(
         state.session,
         preferredOrgId ?? state.access?.activeOrganization?.id ?? null,
       );
     },
-    [loadSessionAndAccess, state.access?.activeOrganization?.id, state.session],
+    [isSandboxMode, loadSessionAndAccess, state.access?.activeOrganization?.id, state.session],
   );
 
   const switchOrganization = useCallback(
@@ -235,6 +290,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       hasProvisionedOfflineDevice,
+      isSandboxMode,
       signInWithEmail,
       signUpOwnerAccount,
       signOut,
@@ -242,11 +298,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshAccessContext,
       unlockOfflineSession,
       lockOfflineSession,
+      enterSandboxMode,
       hasPermission,
     }),
     [
       state,
       hasProvisionedOfflineDevice,
+      isSandboxMode,
       signInWithEmail,
       signUpOwnerAccount,
       signOut,
@@ -254,6 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshAccessContext,
       unlockOfflineSession,
       lockOfflineSession,
+      enterSandboxMode,
       hasPermission,
     ],
   );
