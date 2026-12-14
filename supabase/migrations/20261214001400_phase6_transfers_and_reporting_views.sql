@@ -115,7 +115,7 @@ BEGIN
   ) THEN
     UPDATE public.approvals
     SET status = 'approved',
-        decided_by = v_uid,
+        decision_by = v_uid,
         decided_at = now(),
         decision_notes = COALESCE(p_notes, 'تمت معالجة فروق التحويل')
     WHERE organization_id = v_t.organization_id
@@ -134,6 +134,7 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.rpc_resolve_transfer_discrepancy(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.rpc_resolve_transfer_discrepancy(uuid, text, text) TO authenticated;
 
 -- 2. In-Transit Stock Valuation View (security_invoker = true)
