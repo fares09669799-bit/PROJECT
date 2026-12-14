@@ -8,13 +8,27 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+interface NavigatorStandalone extends Navigator {
+  standalone?: boolean;
+}
+
 export function usePwaInstall(): PwaInstallState {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState<boolean>(() => {
     if (typeof window === 'undefined') {
       return false;
     }
-    return window.matchMedia('(display-mode: standalone)').matches;
+    const nav = navigator as NavigatorStandalone;
+    return (
+      window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true
+    );
+  });
+
+  const [isIOS] = useState<boolean>(() => {
+    if (typeof navigator === 'undefined') {
+      return false;
+    }
+    return /iphone|ipad|ipod/i.test(navigator.userAgent);
   });
 
   const {
@@ -68,6 +82,7 @@ export function usePwaInstall(): PwaInstallState {
   return {
     isInstallable: Boolean(deferredPrompt),
     isStandalone,
+    isIOS,
     needsRefresh,
     offlineReady,
     promptInstall,

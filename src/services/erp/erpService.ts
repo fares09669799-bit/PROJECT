@@ -44,14 +44,25 @@ import type {
   SalaryType,
   SaleItemRow,
   SaleWithItems,
+  StockTransferItemRow,
+  StockTransferWithItems,
   SupplierPaymentRow,
   SupplierRow,
 } from '../../types/erp';
+import type { ConsolidatedOrgDataset } from '../../domain/reportingEngine';
+import type { Json } from '../../types/database.types';
+import type {
+  ConflictResolutionStatus,
+  OutboxRecord,
+  SyncBatchItemResult,
+  SyncBatchRpcResponse,
+  SyncConflictRow,
+} from '../../types/offline';
 import { generateUuidV7 } from '../../utils/uuid';
 import { getSupabaseClient } from '../supabase/client';
 import { isSandboxRuntimeActive, sandboxOps } from './sandboxStore';
 
-function shouldUseSandbox(): boolean {
+export function shouldUseSandbox(): boolean {
   return import.meta.env.DEV && !envConfig.isSupabaseConfigured && isSandboxRuntimeActive();
 }
 
@@ -1215,3 +1226,474 @@ export async function recordEmployeePayment(input: {
   if (error || !data) throw new Error(error?.message ?? 'تعذر تسجيل صرف الموظف.');
   return data;
 }
+
+// ============================================================================
+// 6. Phase 5 — Offline Sync Batch, Device Heartbeat & Conflict Resolution
+// ============================================================================
+
+export async function sendDeviceHeartbeat(
+  deviceId: string,
+): Promise<{ device_id: string; server_time: string }> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.sendDeviceHeartbeat(deviceId);
+  }
+  const supabase = requireSupabase();
+  const { data, error } = await supabase.rpc('rpc_device_heartbeat', { p_device_id: deviceId });
+
+  if (error || !data) {
+    throw new Error(error?.message ?? 'تعذر إرسال نبض الجهاز.');
+  }
+  if (typeof data === 'string') {
+    return { device_id: deviceId, server_time: data };
+  }
+  return data as unknown as { device_id: string; server_time: string };
+}
+
+export async function syncOfflineBatchRpc(
+  deviceId: string,
+  operations: OutboxRecord[],
+): Promise<SyncBatchRpcResponse> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.syncOfflineBatch(deviceId, operations);
+  }
+  const supabase = requireSupabase();
+  const { data, error } = await supabase.rpc('rpc_sync_offline_batch', {
+    p_device_id: deviceId,
+    p_operations: operations as unknown as Json,
+  });
+
+  if (error || !data) {
+    const err = new Error(error?.message ?? 'تعذر تنفيذ مزامنة الدفعة.') as Error & {
+      status?: number;
+    };
+    err.status = (error as { status?: number } | null)?.status;
+    throw err;
+  }
+
+  // Backward-compatible normalization if DB returns an array directly
+  if (Array.isArray(data)) {
+    const results = data as unknown as SyncBatchItemResult[];
+    return {
+      device_id: deviceId,
+      processed_count: results.length,
+      server_time: new Date().toISOString(),
+      results,
+    };
+  }
+  return data as unknown as SyncBatchRpcResponse;
+}
+
+function mapDbSyncConflictRow(row: {
+  id: string;
+  organization_id: string;
+  branch_id: string;
+  sync_operation_id: string;
+  conflict_type: string;
+  server_snapshot: Json;
+  client_payload: Json;
+  resolution_status: string;
+  resolved_by: string | null;
+  resolution_notes: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  sync_operation?: {
+    operation_uuid: string;
+    device_id: string;
+    entity_type: string;
+    entity_id: string;
+  } | null;
+  branch?: { bakery_id: string } | null;
+}): SyncConflictRow {
+  return {
+    id: row.id,
+    organization_id: row.organization_id,
+    bakery_id: row.branch?.bakery_id,
+    branch_id: row.branch_id,
+    sync_operation_id: row.sync_operation_id,
+    device_id: row.sync_operation?.device_id ?? null,
+    operation_uuid: row.sync_operation?.operation_uuid ?? row.sync_operation_id,
+    conflict_type: row.conflict_type as SyncConflictRow['conflict_type'],
+    entity_type: row.sync_operation?.entity_type,
+    entity_id: row.sync_operation?.entity_id ?? null,
+    client_payload:
+      row.client_payload && typeof row.client_payload === 'object' && !Array.isArray(row.client_payload)
+        ? (row.client_payload as Record<string, unknown>)
+        : {},
+    server_snapshot:
+      row.server_snapshot && typeof row.server_snapshot === 'object' && !Array.isArray(row.server_snapshot)
+        ? (row.server_snapshot as Record<string, unknown>)
+        : null,
+    status: row.resolution_status as ConflictResolutionStatus,
+    resolution_status: row.resolution_status as ConflictResolutionStatus,
+    resolved_by: row.resolved_by,
+    resolution_notes: row.resolution_notes,
+    resolved_at: row.resolved_at,
+    created_at: row.created_at,
+  };
+}
+
+export async function listSyncConflicts(
+  organizationId: string,
+  branchId?: string,
+): Promise<SyncConflictRow[]> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.listSyncConflicts(branchId);
+  }
+  const supabase = requireSupabase();
+  let query = supabase
+    .from('sync_conflicts')
+    .select(
+      '*, sync_operation:sync_operations(operation_uuid, device_id, entity_type, entity_id), branch:branches(bakery_id)',
+    )
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (branchId) {
+    query = query.eq('branch_id', branchId);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) =>
+    mapDbSyncConflictRow(
+      row as unknown as Parameters<typeof mapDbSyncConflictRow>[0],
+    ),
+  );
+}
+
+export async function resolveSyncConflict(input: {
+  conflictId: string;
+  resolutionStatus: Exclude<ConflictResolutionStatus, 'open'>;
+  resolutionNotes: string;
+}): Promise<void> {
+  if (shouldUseSandbox()) {
+    sandboxOps.resolveSyncConflict(input.conflictId, input.resolutionStatus, input.resolutionNotes);
+    return;
+  }
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_resolve_sync_conflict', {
+    p_conflict_id: input.conflictId,
+    p_resolution_status: input.resolutionStatus,
+    p_notes: input.resolutionNotes.trim(),
+  });
+  if (error) throw new Error(error.message);
+}
+
+// ============================================================================
+// 7. Phase 6 — Inter-Branch Stock Transfers & Consolidated Reporting Dataset
+// ============================================================================
+
+export async function listStockTransfers(
+  organizationId: string,
+): Promise<StockTransferWithItems[]> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.listStockTransfers();
+  }
+  const supabase = requireSupabase();
+  const [trfRes, branchRes] = await Promise.all([
+    supabase
+      .from('stock_transfers')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false }),
+    supabase.from('branches').select('id, name, code').eq('organization_id', organizationId),
+  ]);
+  if (trfRes.error) throw new Error(trfRes.error.message);
+  if (branchRes.error) throw new Error(branchRes.error.message);
+
+  const transferIds = (trfRes.data ?? []).map((t) => t.id);
+  const itemRes = transferIds.length
+    ? await supabase.from('stock_transfer_items').select('*').in('transfer_id', transferIds)
+    : { data: [] as StockTransferItemRow[], error: null };
+  if (itemRes.error) throw new Error(itemRes.error.message);
+
+  const branchMap = new Map((branchRes.data ?? []).map((b) => [b.id, `${b.name} (${b.code})`]));
+  const itemsByTransfer = new Map<string, StockTransferItemRow[]>();
+  for (const item of itemRes.data ?? []) {
+    const arr = itemsByTransfer.get(item.transfer_id) ?? [];
+    arr.push(item);
+    itemsByTransfer.set(item.transfer_id, arr);
+  }
+
+  return (trfRes.data ?? []).map((t) => ({
+    ...t,
+    source_branch_name: branchMap.get(t.source_branch_id) ?? t.source_branch_id,
+    destination_branch_name: branchMap.get(t.destination_branch_id) ?? t.destination_branch_id,
+    items: itemsByTransfer.get(t.id) ?? [],
+  }));
+}
+
+export async function createStockTransfer(input: {
+  organizationId: string;
+  userId: string;
+  sourceBranchId: string;
+  destinationBranchId: string;
+  notes?: string;
+  items: Array<{
+    rawMaterialId: string;
+    requestedQty: number;
+    unit: InputMaterialUnit;
+    actualWeightKg: number | null;
+  }>;
+}): Promise<StockTransferWithItems> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.createStockTransfer(input);
+  }
+  const supabase = requireSupabase();
+  const transferNumber = generateDocumentNumber('TRF', 'BR');
+  const { data: trf, error: tErr } = await supabase
+    .from('stock_transfers')
+    .insert({
+      organization_id: input.organizationId,
+      transfer_number: transferNumber,
+      source_branch_id: input.sourceBranchId,
+      destination_branch_id: input.destinationBranchId,
+      status: 'draft',
+      requested_by: input.userId,
+      notes: input.notes?.trim() || null,
+    })
+    .select('*')
+    .single();
+  if (tErr || !trf) throw new Error(tErr?.message ?? 'تعذر إنشاء طلب التحويل.');
+
+  const { data: items, error: iErr } = await supabase
+    .from('stock_transfer_items')
+    .insert(
+      input.items.map((item) => ({
+        organization_id: input.organizationId,
+        transfer_id: trf.id,
+        raw_material_id: item.rawMaterialId,
+        unit: item.unit,
+        requested_qty: round3(item.requestedQty),
+        actual_weight_kg: item.actualWeightKg,
+      })),
+    )
+    .select('*');
+  if (iErr) throw new Error(iErr.message);
+
+  return { ...trf, items: items ?? [] };
+}
+
+export async function dispatchStockTransfer(
+  transferId: string,
+  items: Array<{ rawMaterialId: string; dispatchedQty: number; actualWeightKg: number | null }>,
+): Promise<void> {
+  if (shouldUseSandbox()) {
+    sandboxOps.dispatchStockTransfer(transferId, items);
+    return;
+  }
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_dispatch_transfer', {
+    p_transfer_id: transferId,
+    p_items: items.map((i) => ({
+      raw_material_id: i.rawMaterialId,
+      dispatched_qty: i.dispatchedQty,
+      actual_weight_kg: i.actualWeightKg,
+    })),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function receiveStockTransfer(
+  transferId: string,
+  items: Array<{
+    rawMaterialId: string;
+    receivedQty: number;
+    actualWeightKg: number | null;
+    discrepancyReason?: string;
+  }>,
+): Promise<void> {
+  if (shouldUseSandbox()) {
+    sandboxOps.receiveStockTransfer(transferId, items);
+    return;
+  }
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('rpc_receive_transfer', {
+    p_transfer_id: transferId,
+    p_items: items.map((i) => ({
+      raw_material_id: i.rawMaterialId,
+      received_qty: i.receivedQty,
+      actual_weight_kg: i.actualWeightKg,
+      discrepancy_reason: i.discrepancyReason?.trim() || null,
+    })),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function resolveTransferDiscrepancy(
+  transferItemId: string,
+  resolution: 'resolved_loss' | 'resolved_returned',
+  notes?: string,
+): Promise<void> {
+  if (shouldUseSandbox()) {
+    sandboxOps.resolveTransferDiscrepancy(transferItemId, resolution, notes);
+    return;
+  }
+  const supabase = requireSupabase();
+  const { error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ error: { message: string } | null }>
+  )('rpc_resolve_transfer_discrepancy', {
+    p_transfer_item_id: transferItemId,
+    p_resolution: resolution,
+    p_notes: notes?.trim() || null,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchConsolidatedReportingDataset(
+  organizationId: string,
+  organizationName: string,
+): Promise<ConsolidatedOrgDataset> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.getConsolidatedReportingDataset();
+  }
+  const supabase = requireSupabase();
+  const [
+    settingsRes,
+    bakeriesRes,
+    branchesRes,
+    devicesRes,
+    suppliersRes,
+    purchasesRes,
+    purchaseItemsRes,
+    supplierPaymentsRes,
+    rawMaterialsRes,
+    invBalRes,
+    invMovRes,
+    prodBalRes,
+    prodMovRes,
+    batchesRes,
+    batchItemsRes,
+    sessionsRes,
+    salesRes,
+    saleItemsRes,
+    creditRecRes,
+    cashTxRes,
+    handoversRes,
+    expCatsRes,
+    expensesRes,
+    employeesRes,
+    empPaysRes,
+    transfersRes,
+    transferItemsRes,
+    conflictsRes,
+    auditRes,
+  ] = await Promise.all([
+    supabase
+      .from('organization_settings')
+      .select('branch_offline_threshold_minutes')
+      .eq('organization_id', organizationId)
+      .maybeSingle(),
+    supabase.from('bakeries').select('*').eq('organization_id', organizationId),
+    supabase.from('branches').select('*').eq('organization_id', organizationId),
+    supabase.from('devices').select('*').eq('organization_id', organizationId),
+    supabase.from('suppliers').select('*').eq('organization_id', organizationId),
+    supabase.from('purchases').select('*').eq('organization_id', organizationId),
+    supabase.from('purchase_items').select('*').eq('organization_id', organizationId),
+    supabase.from('supplier_payments').select('*').eq('organization_id', organizationId),
+    supabase.from('raw_materials').select('*').eq('organization_id', organizationId),
+    supabase.from('inventory_balances').select('*').eq('organization_id', organizationId),
+    supabase
+      .from('inventory_movements')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(1000),
+    supabase.from('product_inventory_balances').select('*').eq('organization_id', organizationId),
+    supabase
+      .from('product_inventory_movements')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(1000),
+    supabase.from('production_batches').select('*').eq('organization_id', organizationId),
+    supabase.from('production_batch_items').select('*').eq('organization_id', organizationId),
+    supabase.from('cash_sessions').select('*').eq('organization_id', organizationId),
+    supabase.from('sales').select('*').eq('organization_id', organizationId),
+    supabase.from('sale_items').select('*').eq('organization_id', organizationId),
+    supabase.from('customer_credit_receipts').select('*').eq('organization_id', organizationId),
+    supabase
+      .from('cash_transactions')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(1000),
+    supabase.from('cash_handovers').select('*').eq('organization_id', organizationId),
+    supabase.from('expense_categories').select('*').eq('organization_id', organizationId),
+    supabase.from('expenses').select('*').eq('organization_id', organizationId),
+    supabase.from('employees').select('*').eq('organization_id', organizationId),
+    supabase.from('employee_payments').select('*').eq('organization_id', organizationId),
+    supabase.from('stock_transfers').select('*').eq('organization_id', organizationId),
+    supabase.from('stock_transfer_items').select('*').eq('organization_id', organizationId),
+    supabase
+      .from('sync_conflicts')
+      .select(
+        '*, sync_operation:sync_operations(operation_uuid, device_id, entity_type, entity_id), branch:branches(bakery_id)',
+      )
+      .eq('organization_id', organizationId),
+    supabase
+      .from('audit_logs')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(500),
+  ]);
+
+  const queryErrors = [
+    settingsRes.error,
+    bakeriesRes.error,
+    branchesRes.error,
+    devicesRes.error,
+    purchasesRes.error,
+    salesRes.error,
+    batchesRes.error,
+    expensesRes.error,
+    transfersRes.error,
+    conflictsRes.error,
+  ].filter(Boolean);
+  if (queryErrors.length > 0) {
+    throw new Error(queryErrors[0]!.message);
+  }
+
+  return {
+    organizationName,
+    offlineThresholdMinutes: settingsRes.data?.branch_offline_threshold_minutes ?? 15,
+    bakeries: bakeriesRes.data ?? [],
+    branches: branchesRes.data ?? [],
+    devices: devicesRes.data ?? [],
+    suppliers: suppliersRes.data ?? [],
+    purchases: purchasesRes.data ?? [],
+    purchaseItems: purchaseItemsRes.data ?? [],
+    supplierPayments: supplierPaymentsRes.data ?? [],
+    rawMaterials: rawMaterialsRes.data ?? [],
+    inventoryBalances: invBalRes.data ?? [],
+    inventoryMovements: invMovRes.data ?? [],
+    productInventoryBalances: prodBalRes.data ?? [],
+    productInventoryMovements: prodMovRes.data ?? [],
+    productionBatches: batchesRes.data ?? [],
+    productionBatchItems: batchItemsRes.data ?? [],
+    cashSessions: sessionsRes.data ?? [],
+    sales: salesRes.data ?? [],
+    saleItems: saleItemsRes.data ?? [],
+    customerCreditReceipts: creditRecRes.data ?? [],
+    cashTransactions: cashTxRes.data ?? [],
+    cashHandovers: handoversRes.data ?? [],
+    expenseCategories: expCatsRes.data ?? [],
+    expenses: expensesRes.data ?? [],
+    employees: employeesRes.data ?? [],
+    employeePayments: empPaysRes.data ?? [],
+    stockTransfers: transfersRes.data ?? [],
+    stockTransferItems: transferItemsRes.data ?? [],
+    syncConflicts: (conflictsRes.data ?? []).map((row) =>
+      mapDbSyncConflictRow(
+        row as unknown as Parameters<typeof mapDbSyncConflictRow>[0],
+      ),
+    ),
+    auditLogs: auditRes.data ?? [],
+  };
+}
+

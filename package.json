@@ -9,7 +9,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "build": "tsc -b && vite build",
-    "test": "node --test --experimental-strip-types src/domain/erpMath.test.ts src/domain/posReceipt.test.ts",
+    "test": "node --test --experimental-strip-types src/domain/erpMath.test.ts src/domain/posReceipt.test.ts src/domain/syncEngine.test.ts src/domain/reportingEngine.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -17,7 +17,9 @@
     "idb": "^8.0.4",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

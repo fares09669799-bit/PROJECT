@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Check,
   Clock,
+  CloudOff,
   Lock,
   RotateCcw,
   ShieldAlert,
@@ -19,6 +20,7 @@ import {
   computeExpectedCashFromLedger,
   round2,
 } from '../../domain/erpMath';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { useAuth } from '../../services/auth/useAuth';
 import {
   closeCashSession,
@@ -33,7 +35,18 @@ import {
   recordCashHandover,
   recordCustomerCreditReceipt,
   rejectCashEvent,
+  shouldUseSandbox,
 } from '../../services/erp/erpService';
+import {
+  closeShiftOffline,
+  mergeSalesWithLocal,
+  mergeSessionsWithLocal,
+  openShiftOffline,
+  recordCreditReceiptOffline,
+  recordHandoverOffline,
+} from '../../services/offline/offlineOperations';
+import { outboxService, subscribeOutboxChanges } from '../../services/offline/outbox';
+import type { BranchRow } from '../../types/auth';
 import type { AppLocale } from '../../types/common';
 import type {
   ApprovalRow,
@@ -52,9 +65,42 @@ interface CashShiftsViewProps {
 
 export function CashShiftsView({ locale }: CashShiftsViewProps) {
   const isArabic = locale === 'ar';
-  const { access, hasPermission } = useAuth();
-  const organizationId = access?.activeOrganization?.id ?? '';
-  const branches = useMemo(() => access?.accessibleBranches ?? [], [access?.accessibleBranches]);
+  const networkStatus = useNetworkStatus();
+  const { status, access, offlineEnvelope, hasPermission } = useAuth();
+  const isOfflineUnlocked = status === 'offline_unlocked';
+  const isOfflineMode = isOfflineUnlocked || !networkStatus.isEffectiveOnline;
+
+  const organizationId = isOfflineUnlocked
+    ? (offlineEnvelope?.organization_id ?? '')
+    : (access?.activeOrganization?.id ?? '');
+  const userId = isOfflineUnlocked
+    ? (offlineEnvelope?.user_id ?? '')
+    : (access?.userId ?? '');
+
+  const branches = useMemo<BranchRow[]>(() => {
+    if (access?.accessibleBranches && access.accessibleBranches.length > 0) {
+      return access.accessibleBranches;
+    }
+    if (offlineEnvelope?.branch_id) {
+      return [
+        {
+          id: offlineEnvelope.branch_id,
+          organization_id: offlineEnvelope.organization_id,
+          bakery_id: '',
+          code: 'BR',
+          name: offlineEnvelope.branch_name ?? 'الفرع المحلي',
+          address: null,
+          manager_name: null,
+          phone: null,
+          status: 'active',
+          working_hours: {},
+          created_at: offlineEnvelope.provisioned_at,
+          updated_at: offlineEnvelope.provisioned_at,
+        },
+      ];
+    }
+    return [];
+  }, [access?.accessibleBranches, offlineEnvelope]);
 
   const [selectedBranchId, setSelectedBranchId] = useState(branches[0]?.id ?? '');
   const activeBranchId = branches.some((b) => b.id === selectedBranchId)
@@ -67,7 +113,9 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
   const [handovers, setHandovers] = useState<CashHandoverRow[]>([]);
   const [sales, setSales] = useState<SaleWithItems[]>([]);
   const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
-  const [defaultDeviceId, setDefaultDeviceId] = useState<string | null>(null);
+  const [defaultDeviceId, setDefaultDeviceId] = useState<string | null>(
+    offlineEnvelope?.device_id ?? null,
+  );
   const [varianceThreshold, setVarianceThreshold] = useState<number>(5000);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -92,21 +140,37 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     if (!organizationId || !activeBranchId) return;
     setLoading(true);
     try {
-      const [sess, txs, hds, sls, apps, posCtx] = await Promise.all([
-        listCashSessions(organizationId, activeBranchId),
-        listCashTransactions(organizationId, activeBranchId),
-        listCashHandovers(organizationId, activeBranchId),
-        listSales(organizationId, activeBranchId),
-        listApprovals(organizationId, activeBranchId),
-        fetchPosContext(organizationId, activeBranchId),
+      const [localSessions, localSales] = await Promise.all([
+        outboxService.listLocalSessions(activeBranchId),
+        outboxService.listLocalSales(activeBranchId),
       ]);
-      setSessions(sess);
-      setTransactions(txs);
-      setHandovers(hds);
-      setSales(sls);
-      setApprovals(apps);
-      setDefaultDeviceId(posCtx.devices[0]?.id ?? null);
-      setVarianceThreshold(posCtx.cashVarianceApprovalThreshold);
+      if (!isOfflineMode) {
+        const [sess, txs, hds, sls, apps, posCtx] = await Promise.all([
+          listCashSessions(organizationId, activeBranchId),
+          listCashTransactions(organizationId, activeBranchId),
+          listCashHandovers(organizationId, activeBranchId),
+          listSales(organizationId, activeBranchId),
+          listApprovals(organizationId, activeBranchId),
+          fetchPosContext(organizationId, activeBranchId),
+        ]);
+        setSessions(mergeSessionsWithLocal(sess, localSessions));
+        setTransactions(txs);
+        setHandovers(hds);
+        setSales(mergeSalesWithLocal(sls, localSales));
+        setApprovals(apps);
+        setDefaultDeviceId(posCtx.devices[0]?.id ?? offlineEnvelope?.device_id ?? null);
+        setVarianceThreshold(posCtx.cashVarianceApprovalThreshold);
+
+        void outboxService.cacheServerSessionsSnapshot(sess);
+        void outboxService.cacheServerSalesSnapshot(sls);
+      } else {
+        const cached = await outboxService.loadPosCacheSnapshot(activeBranchId);
+        if (cached?.device_id) {
+          setDefaultDeviceId(cached.device_id);
+        }
+        setSessions((prev) => mergeSessionsWithLocal(prev, localSessions));
+        setSales((prev) => mergeSalesWithLocal(prev, localSales));
+      }
     } catch (err) {
       setFeedback({
         tone: 'error',
@@ -115,15 +179,19 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     } finally {
       setLoading(false);
     }
-  }, [organizationId, activeBranchId, isArabic]);
+  }, [organizationId, activeBranchId, isOfflineMode, offlineEnvelope, isArabic]);
 
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => {
       if (active) void refreshData();
     });
+    const unsub = subscribeOutboxChanges(() => {
+      if (active) void refreshData();
+    });
     return () => {
       active = false;
+      unsub();
     };
   }, [refreshData]);
 
@@ -173,23 +241,56 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     [approvals],
   );
 
+  const resolveDeviceId = () => {
+    const resolved =
+      defaultDeviceId ??
+      offlineEnvelope?.device_id ??
+      (shouldUseSandbox() ? '01950000-0000-7000-8000-000000000301' : null);
+    if (!resolved) {
+      throw new Error(
+        isArabic
+          ? 'يلزم تسجيل/تهيئة جهاز POS أولاً من شاشة تهيئة الأجهزة قبل تنفيذ العمليات دون إنترنت.'
+          : 'Device provisioning is required before executing offline cash operations.',
+      );
+    }
+    return resolved;
+  };
+
   const handleOpenShift = async (e: FormEvent) => {
     e.preventDefault();
     if (!activeBranch) return;
     setFeedback(null);
     setBusy(true);
     try {
-      await openCashSession({
-        organizationId,
-        branchId: activeBranch.id,
-        branchCode: activeBranch.code,
-        deviceId: defaultDeviceId,
-        openingCash: Number(openingCash) || 0,
-      });
-      setFeedback({
-        tone: 'success',
-        text: isArabic ? 'تم فتح الوردية وقيد الرصيد الافتتاحي في دفتر الصندوق.' : 'Cash shift opened.',
-      });
+      if (isOfflineMode) {
+        const localShift = await openShiftOffline({
+          organizationId,
+          bakeryId: activeBranch.bakery_id,
+          branchId: activeBranch.id,
+          branchCode: activeBranch.code,
+          userId,
+          deviceId: resolveDeviceId(),
+          openingCash: Number(openingCash) || 0,
+        });
+        setFeedback({
+          tone: 'success',
+          text: isArabic
+            ? `تم فتح الوردية ${localShift.session_number} محلياً دون إنترنت (بانتظار المزامنة).`
+            : `Shift ${localShift.session_number} opened offline (pending sync).`,
+        });
+      } else {
+        await openCashSession({
+          organizationId,
+          branchId: activeBranch.id,
+          branchCode: activeBranch.code,
+          deviceId: defaultDeviceId,
+          openingCash: Number(openingCash) || 0,
+        });
+        setFeedback({
+          tone: 'success',
+          text: isArabic ? 'تم فتح الوردية وقيد الرصيد الافتتاحي في دفتر الصندوق.' : 'Cash shift opened.',
+        });
+      }
       await refreshData();
     } catch (err) {
       setFeedback({
@@ -203,28 +304,50 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
 
   const handleCloseShift = async (e: FormEvent) => {
     e.preventDefault();
-    if (!openSession) return;
+    if (!openSession || !activeBranch) return;
     setFeedback(null);
     setBusy(true);
     try {
-      const status = await closeCashSession({
-        sessionId: openSession.id,
-        actualCash: Number(actualCash) || 0,
-        reason: closeReason,
-      });
-      setActualCash('');
-      setCloseReason('');
-      setFeedback({
-        tone: 'success',
-        text:
-          status === 'pending_approval'
-            ? isArabic
-              ? 'تم إغلاق الوردية وتحويلها للموافقة الإدارية بسبب وجود فرق نقدي (عجز/زيادة).'
-              : 'Shift closed and flagged for approval due to cash variance.'
-            : isArabic
-              ? 'تم إغلاق الوردية ومطابقة الصندوق بنجاح.'
-              : 'Cash shift closed and balanced.',
-      });
+      if (isOfflineMode) {
+        await closeShiftOffline({
+          session: openSession,
+          organizationId,
+          bakeryId: activeBranch.bakery_id,
+          branchId: activeBranch.id,
+          userId,
+          deviceId: resolveDeviceId(),
+          actualCash: Number(actualCash) || 0,
+          expectedCash,
+          reason: closeReason,
+        });
+        setActualCash('');
+        setCloseReason('');
+        setFeedback({
+          tone: 'success',
+          text: isArabic
+            ? 'تم إغلاق الوردية محلياً (بانتظار الاعتماد والمزامنة). يمكنك الآن فتح الوردية التالية مباشرة دون انتظار الإنترنت.'
+            : 'Shift closed offline (pending approval & sync). You may now open the next shift immediately.',
+        });
+      } else {
+        const status = await closeCashSession({
+          sessionId: openSession.id,
+          actualCash: Number(actualCash) || 0,
+          reason: closeReason,
+        });
+        setActualCash('');
+        setCloseReason('');
+        setFeedback({
+          tone: 'success',
+          text:
+            status === 'pending_approval'
+              ? isArabic
+                ? 'تم إغلاق الوردية وتحويلها للموافقة الإدارية بسبب وجود فرق نقدي (عجز/زيادة).'
+                : 'Shift closed and flagged for approval due to cash variance.'
+              : isArabic
+                ? 'تم إغلاق الوردية ومطابقة الصندوق بنجاح.'
+                : 'Cash shift closed and balanced.',
+        });
+      }
       await refreshData();
     } catch (err) {
       setFeedback({
@@ -242,20 +365,42 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     setFeedback(null);
     setBusy(true);
     try {
-      await recordCashHandover({
-        organizationId,
-        branchId: activeBranch.id,
-        cashSessionId: openSession.id,
-        amount: Number(handoverAmount) || 0,
-        handoverType,
-        notes: handoverNotes,
-      });
-      setHandoverAmount('');
-      setHandoverNotes('');
-      setFeedback({
-        tone: 'success',
-        text: isArabic ? 'تم قيد تسليم/توريد النقدية وخصمها من رصيد الصندوق المتوقع.' : 'Cash handover recorded.',
-      });
+      if (isOfflineMode) {
+        await recordHandoverOffline({
+          organizationId,
+          bakeryId: activeBranch.bakery_id,
+          branchId: activeBranch.id,
+          userId,
+          deviceId: resolveDeviceId(),
+          cashSessionId: openSession.id,
+          amount: Number(handoverAmount) || 0,
+          handoverType,
+          notes: handoverNotes,
+        });
+        setHandoverAmount('');
+        setHandoverNotes('');
+        setFeedback({
+          tone: 'success',
+          text: isArabic
+            ? 'تم حفظ توريد النقدية محلياً في طابور المزامنة.'
+            : 'Cash handover queued locally for sync.',
+        });
+      } else {
+        await recordCashHandover({
+          organizationId,
+          branchId: activeBranch.id,
+          cashSessionId: openSession.id,
+          amount: Number(handoverAmount) || 0,
+          handoverType,
+          notes: handoverNotes,
+        });
+        setHandoverAmount('');
+        setHandoverNotes('');
+        setFeedback({
+          tone: 'success',
+          text: isArabic ? 'تم قيد تسليم/توريد النقدية وخصمها من رصيد الصندوق المتوقع.' : 'Cash handover recorded.',
+        });
+      }
       await refreshData();
     } catch (err) {
       setFeedback({
@@ -308,27 +453,49 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     }
     setBusy(true);
     try {
-      await recordCustomerCreditReceipt({
-        organizationId,
-        branchId: activeBranch.id,
-        saleId: creditSaleId,
-        cashSessionId: creditMethod === 'cash' ? (openSession?.id ?? null) : null,
-        paymentMethod: creditMethod,
-        amount: Number(creditAmount) || 0,
-      });
-      setCreditAmount('');
-      setCreditSaleId('');
-      setFeedback({
-        tone: 'success',
-        text:
-          creditMethod === 'cash'
-            ? isArabic
-              ? 'تم تحصيل الآجل نقداً وإضافته لرصيد الصندوق.'
-              : 'Credit collected in cash and added to drawer.'
-            : isArabic
-              ? 'تم تحصيل الآجل عبر التحويل البنكي (بنكك) بدون التأثير على الصندوق النقدي.'
-              : 'Credit collected via bank transfer (cash drawer unchanged).',
-      });
+      if (isOfflineMode) {
+        await recordCreditReceiptOffline({
+          organizationId,
+          bakeryId: activeBranch.bakery_id,
+          branchId: activeBranch.id,
+          userId,
+          deviceId: resolveDeviceId(),
+          saleId: creditSaleId,
+          cashSessionId: creditMethod === 'cash' ? (openSession?.id ?? null) : null,
+          paymentMethod: creditMethod,
+          amount: Number(creditAmount) || 0,
+        });
+        setCreditAmount('');
+        setCreditSaleId('');
+        setFeedback({
+          tone: 'success',
+          text: isArabic
+            ? 'تم حفظ تحصيل الآجل محلياً في طابور المزامنة.'
+            : 'Credit receipt queued locally for sync.',
+        });
+      } else {
+        await recordCustomerCreditReceipt({
+          organizationId,
+          branchId: activeBranch.id,
+          saleId: creditSaleId,
+          cashSessionId: creditMethod === 'cash' ? (openSession?.id ?? null) : null,
+          paymentMethod: creditMethod,
+          amount: Number(creditAmount) || 0,
+        });
+        setCreditAmount('');
+        setCreditSaleId('');
+        setFeedback({
+          tone: 'success',
+          text:
+            creditMethod === 'cash'
+              ? isArabic
+                ? 'تم تحصيل الآجل نقداً وإضافته لرصيد الصندوق.'
+                : 'Credit collected in cash and added to drawer.'
+              : isArabic
+                ? 'تم تحصيل الآجل عبر التحويل البنكي (بنكك) بدون التأثير على الصندوق النقدي.'
+                : 'Credit collected via bank transfer (cash drawer unchanged).',
+        });
+      }
       await refreshData();
     } catch (err) {
       setFeedback({
@@ -387,6 +554,17 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
           )
         }
       />
+
+      {isOfflineMode && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-950">
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <CloudOff className="h-4 w-4 shrink-0 text-amber-800" />
+            {isArabic
+              ? 'وضع الصندوق المحلي (Offline Shift Chaining): يمكنك إغلاق الوردية الحالية وفتح الوردية التالية مباشرة دون إنترنت.'
+              : 'Offline Shift Chaining active: you can close the current shift and immediately open the next shift offline.'}
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>

@@ -1,8 +1,12 @@
 import {
+  ArrowLeftRight,
   Boxes,
   Building2,
+  FileBarChart2,
   Flame,
+  LayoutDashboard,
   Receipt,
+  RefreshCw,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -24,8 +28,12 @@ interface SidebarProps {
 }
 
 const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
+  'owner-dashboard': LayoutDashboard,
+  'reports-center': FileBarChart2,
   'pos-terminal': ShoppingBag,
   'cash-shifts': Wallet,
+  'sync-center': RefreshCw,
+  'stock-transfers': ArrowLeftRight,
   'suppliers-purchases': Truck,
   'inventory-ledgers': Boxes,
   'recipes-production': Flame,
@@ -46,6 +54,7 @@ export function Sidebar({
   onSelectSection,
 }: SidebarProps) {
   const isArabic = locale === 'ar';
+  const executiveItems = items.filter((i) => i.group === 'executive');
   const operationsItems = items.filter((i) => i.group === 'operations');
   const organizationItems = items.filter((i) => i.group === 'organization');
 
@@ -95,6 +104,7 @@ export function Sidebar({
         </div>
 
         <nav aria-label={isArabic ? 'القائمة الرئيسية' : 'Main Navigation'} className="space-y-4">
+          {renderGroup(isArabic ? 'الإدارة والتقارير' : 'Executive & Reports', executiveItems)}
           {renderGroup(isArabic ? 'العمليات اليومية' : 'Daily Operations', operationsItems)}
           {renderGroup(isArabic ? 'المؤسسة والصلاحيات' : 'Organization & Access', organizationItems)}
         </nav>

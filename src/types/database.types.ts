@@ -2540,6 +2540,13 @@ export type Database = {
             referencedRelation: "stock_transfers"
             referencedColumns: ["organization_id", "id"]
           },
+          {
+            foreignKeyName: "transfer_items_org_transfer_fkey"
+            columns: ["organization_id", "transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_in_transit_stock"
+            referencedColumns: ["organization_id", "transfer_id"]
+          },
         ]
       }
       stock_transfers: {
@@ -3024,6 +3031,61 @@ export type Database = {
           },
         ]
       }
+      v_in_transit_stock: {
+        Row: {
+          base_dispatched_qty: number | null
+          base_unit: string | null
+          destination_branch_id: string | null
+          dispatched_at: string | null
+          in_transit_value_sdg: number | null
+          organization_id: string | null
+          raw_material_id: string | null
+          raw_material_name: string | null
+          source_branch_id: string | null
+          transfer_id: string | null
+          transfer_item_id: string | null
+          transfer_number: string | null
+          unit_cost: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "stock_transfers_dst_fkey"
+            columns: ["organization_id", "destination_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_dst_fkey"
+            columns: ["organization_id", "destination_branch_id"]
+            isOneToOne: false
+            referencedRelation: "v_branch_connectivity_status"
+            referencedColumns: ["organization_id", "branch_id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_src_fkey"
+            columns: ["organization_id", "source_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_src_fkey"
+            columns: ["organization_id", "source_branch_id"]
+            isOneToOne: false
+            referencedRelation: "v_branch_connectivity_status"
+            referencedColumns: ["organization_id", "branch_id"]
+          },
+        ]
+      }
     }
     Functions: {
       rpc_approve_purchase: {
@@ -3196,6 +3258,14 @@ export type Database = {
           p_conflict_id: string
           p_notes: string
           p_resolution_status: string
+        }
+        Returns: undefined
+      }
+      rpc_resolve_transfer_discrepancy: {
+        Args: {
+          p_notes?: string
+          p_resolution: string
+          p_transfer_item_id: string
         }
         Returns: undefined
       }
