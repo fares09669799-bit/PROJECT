@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Ban,
   Clock,
+  CloudOff,
   CreditCard,
   Delete,
   Landmark,
@@ -22,6 +23,7 @@ import {
   round2,
 } from '../../domain/erpMath';
 import { getPaymentMethodLabelAr, getPaymentMethodLabelEn } from '../../domain/posReceipt';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { useAuth } from '../../services/auth/useAuth';
 import {
   createPosSale,
@@ -33,7 +35,15 @@ import {
   openCashSession,
   requestSaleVoid,
 } from '../../services/erp/erpService';
-import type { BranchSettingsRow, DeviceRow, ProductPriceRow, ProductRow } from '../../types/auth';
+import {
+  createSaleOffline,
+  mergeSalesWithLocal,
+  mergeSessionsWithLocal,
+  openShiftOffline,
+} from '../../services/offline/offlineOperations';
+import { loadProvisionedOfflineContext } from '../../services/offline/offlinePin';
+import { outboxService, subscribeOutboxChanges } from '../../services/offline/outbox';
+import type { BranchRow, BranchSettingsRow, DeviceRow, ProductPriceRow, ProductRow } from '../../types/auth';
 import type { AppLocale } from '../../types/common';
 import type {
   CashSessionRow,
@@ -55,11 +65,49 @@ const QUICK_QUANTITIES = [5, 10, 20, 30, 50, 100] as const;
 
 export function PosTerminalView({ locale }: PosTerminalViewProps) {
   const isArabic = locale === 'ar';
-  const { access } = useAuth();
-  const organizationId = access?.activeOrganization?.id ?? '';
-  const organizationName = access?.activeOrganization?.name ?? 'BakeManager';
-  const cashierName = access?.profile.full_name ?? '';
-  const branches = useMemo(() => access?.accessibleBranches ?? [], [access?.accessibleBranches]);
+  const networkStatus = useNetworkStatus();
+  const { status, access, offlineEnvelope } = useAuth();
+  const isOfflineUnlocked = status === 'offline_unlocked';
+  const isOfflineMode = isOfflineUnlocked || !networkStatus.isEffectiveOnline;
+
+  const organizationId = isOfflineUnlocked
+    ? (offlineEnvelope?.organization_id ?? '')
+    : (access?.activeOrganization?.id ?? '');
+  const organizationName = isOfflineUnlocked
+    ? (offlineEnvelope?.organization_name ?? 'BakeManager')
+    : (access?.activeOrganization?.name ?? 'BakeManager');
+  const cashierName = isOfflineUnlocked
+    ? (offlineEnvelope?.full_name ?? '')
+    : (access?.profile.full_name ?? '');
+  const userId = isOfflineUnlocked
+    ? (offlineEnvelope?.user_id ?? '')
+    : (access?.userId ?? '');
+
+  const branches = useMemo<BranchRow[]>(() => {
+    if (access?.accessibleBranches && access.accessibleBranches.length > 0) {
+      return access.accessibleBranches;
+    }
+    if (offlineEnvelope?.branch_id) {
+      return [
+        {
+          id: offlineEnvelope.branch_id,
+          organization_id: offlineEnvelope.organization_id,
+          bakery_id: '',
+          code: 'BR',
+          name: offlineEnvelope.branch_name ?? 'الفرع المحلي',
+          address: null,
+          manager_name: null,
+          phone: null,
+          status: 'active',
+          working_hours: {},
+          created_at: offlineEnvelope.provisioned_at,
+          updated_at: offlineEnvelope.provisioned_at,
+        },
+      ];
+    }
+    return [];
+  }, [access?.accessibleBranches, offlineEnvelope]);
+
   const bakeries = useMemo(() => access?.accessibleBakeries ?? [], [access?.accessibleBakeries]);
 
   const [selectedBranchId, setSelectedBranchId] = useState(branches[0]?.id ?? '');
@@ -93,28 +141,142 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
     if (!organizationId || !activeBranchId) return;
     setLoading(true);
     try {
-      const [ctx, sess, txs, sls, inv] = await Promise.all([
-        fetchPosContext(organizationId, activeBranchId),
-        listCashSessions(organizationId, activeBranchId),
-        listCashTransactions(organizationId, activeBranchId),
-        listSales(organizationId, activeBranchId),
-        listInventorySnapshot(organizationId, activeBranchId),
+      const [localSessions, localSales] = await Promise.all([
+        outboxService.listLocalSessions(activeBranchId),
+        outboxService.listLocalSales(activeBranchId),
       ]);
-      setBranchSettings(ctx.branchSettings);
-      const primaryProduct = ctx.products[0] ?? null;
-      setProduct(primaryProduct);
-      const branchSpecific = ctx.prices.find(
-        (p) => p.product_id === primaryProduct?.id && p.branch_id === activeBranchId,
-      );
-      const orgDefault = ctx.prices.find(
-        (p) => p.product_id === primaryProduct?.id && !p.branch_id,
-      );
-      setActivePrice(branchSpecific ?? orgDefault ?? ctx.prices[0] ?? null);
-      setDevices(ctx.devices);
-      setSessions(sess);
-      setTransactions(txs);
-      setSales(sls);
-      setBreadBalance(inv.breadBalances[0] ?? null);
+
+      if (!isOfflineMode) {
+        const [ctx, sess, txs, sls, inv] = await Promise.all([
+          fetchPosContext(organizationId, activeBranchId),
+          listCashSessions(organizationId, activeBranchId),
+          listCashTransactions(organizationId, activeBranchId),
+          listSales(organizationId, activeBranchId),
+          listInventorySnapshot(organizationId, activeBranchId),
+        ]);
+        setBranchSettings(ctx.branchSettings);
+        const primaryProduct = ctx.products[0] ?? null;
+        setProduct(primaryProduct);
+        const branchSpecific = ctx.prices.find(
+          (p) => p.product_id === primaryProduct?.id && p.branch_id === activeBranchId,
+        );
+        const orgDefault = ctx.prices.find(
+          (p) => p.product_id === primaryProduct?.id && !p.branch_id,
+        );
+        const resolvedPrice = branchSpecific ?? orgDefault ?? ctx.prices[0] ?? null;
+        setActivePrice(resolvedPrice);
+        setDevices(ctx.devices);
+        setSessions(mergeSessionsWithLocal(sess, localSessions));
+        setTransactions(txs);
+        setSales(mergeSalesWithLocal(sls, localSales));
+        setBreadBalance(inv.breadBalances[0] ?? null);
+
+        // Cache active shifts & recent sales so sudden offline transitions preserve the open shift
+        void outboxService.cacheServerSessionsSnapshot(sess);
+        void outboxService.cacheServerSalesSnapshot(sls);
+
+        // Cache active POS context to IndexedDB reference_cache for instant offline continuity
+        if (primaryProduct && resolvedPrice && activeBranch) {
+          void outboxService.savePosCacheSnapshot({
+            organization_id: organizationId,
+            bakery_id: activeBranch.bakery_id,
+            branch_id: activeBranch.id,
+            branch_name: activeBranch.name,
+            branch_code: activeBranch.code,
+            bakery_name: activeBakery?.name ?? organizationName,
+            device_id: ctx.devices[0]?.id ?? offlineEnvelope?.device_id ?? '01950000-0000-7000-8000-000000000301',
+            device_code: ctx.devices[0]?.device_code ?? offlineEnvelope?.device_code ?? 'D01',
+            product_id: primaryProduct.id,
+            product_name: primaryProduct.name,
+            unit_price_sdg: Number(resolvedPrice.unit_price),
+            price_effective_from: resolvedPrice.effective_from,
+            price_offline_grace_hours: 24,
+            device_clock_skew_max_minutes: 15,
+            cash_variance_alert_threshold_sdg: 500,
+            cached_at: new Date().toISOString(),
+          });
+        }
+      } else {
+        // Offline-first fallback: load cached snapshot + provisioned bootstrap + local shadow stores
+        const [cachedPos, provisioned] = await Promise.all([
+          outboxService.loadPosCacheSnapshot(activeBranchId),
+          loadProvisionedOfflineContext(),
+        ]);
+
+        if (cachedPos) {
+          setProduct({
+            id: cachedPos.product_id,
+            organization_id: cachedPos.organization_id,
+            code: 'BALADI-BREAD',
+            name: cachedPos.product_name,
+            unit_name: 'loaf',
+            is_active: true,
+            created_at: cachedPos.cached_at,
+          });
+          setActivePrice({
+            id: 'offline-cached-price',
+            organization_id: cachedPos.organization_id,
+            product_id: cachedPos.product_id,
+            branch_id: cachedPos.branch_id,
+            unit_price: cachedPos.unit_price_sdg,
+            version: 1,
+            effective_from: cachedPos.price_effective_from,
+            effective_to: null,
+            approval_status: 'approved',
+            is_active: true,
+            approved_by: null,
+            created_at: cachedPos.cached_at,
+          });
+          setDevices([
+            {
+              id: cachedPos.device_id,
+              organization_id: cachedPos.organization_id,
+              branch_id: cachedPos.branch_id,
+              device_code: cachedPos.device_code,
+              device_fingerprint: 'cached-offline-device',
+              device_name: cachedPos.device_code,
+              platform: 'desktop',
+              registered_by: userId || 'offline-user',
+              last_seen_at: cachedPos.cached_at,
+              last_sync_at: cachedPos.cached_at,
+              is_active: true,
+              created_at: cachedPos.cached_at,
+            },
+          ]);
+        } else if (provisioned.bootstrap) {
+          const bp = provisioned.bootstrap;
+          const p0 = bp.active_prices[0];
+          if (p0) {
+            setProduct({
+              id: p0.product_id,
+              organization_id: organizationId,
+              code: 'BALADI-BREAD',
+              name: 'عيش بلدي',
+              unit_name: 'loaf',
+              is_active: true,
+              created_at: bp.cached_at,
+            });
+            setActivePrice({
+              id: p0.id,
+              organization_id: organizationId,
+              product_id: p0.product_id,
+              branch_id: p0.branch_id,
+              unit_price: p0.unit_price,
+              version: p0.version,
+              effective_from: p0.effective_from,
+              effective_to: null,
+              approval_status: 'approved',
+              is_active: true,
+              approved_by: null,
+              created_at: bp.cached_at,
+            });
+          }
+        }
+
+        // Preserve any already-fetched server sessions/sales while merging local updates
+        setSessions((prev) => mergeSessionsWithLocal(prev, localSessions));
+        setSales((prev) => mergeSalesWithLocal(prev, localSales));
+      }
     } catch (err) {
       setFeedback({
         tone: 'error',
@@ -123,15 +285,29 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
     } finally {
       setLoading(false);
     }
-  }, [organizationId, activeBranchId, isArabic]);
+  }, [
+    organizationId,
+    activeBranchId,
+    isOfflineMode,
+    activeBranch,
+    activeBakery,
+    organizationName,
+    offlineEnvelope,
+    userId,
+    isArabic,
+  ]);
 
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => {
       if (active) void refreshData();
     });
+    const unsub = subscribeOutboxChanges(() => {
+      if (active) void refreshData();
+    });
     return () => {
       active = false;
+      unsub();
     };
   }, [refreshData]);
 
@@ -143,6 +319,9 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
   const expectedDrawerCash = useMemo(() => {
     if (!openSession) return 0;
     const sessionTxs = transactions.filter((t) => t.cash_session_id === openSession.id);
+    if (sessionTxs.length === 0) {
+      return Number(openSession.expected_cash ?? openSession.opening_cash ?? 0);
+    }
     return computeExpectedCashFromLedger(
       sessionTxs.map((t) => ({ direction: t.direction, amount: Number(t.amount) })),
     );
@@ -229,17 +408,38 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
     setFeedback(null);
     setBusy(true);
     try {
-      await openCashSession({
-        organizationId,
-        branchId: activeBranch.id,
-        branchCode: activeBranch.code,
-        deviceId: devices[0]?.id ?? null,
-        openingCash: Number(quickOpenFloat) || 0,
-      });
-      setFeedback({
-        tone: 'success',
-        text: isArabic ? 'تم فتح الوردية بنجاح. نقطة البيع جاهزة الآن.' : 'Shift opened. POS is ready.',
-      });
+      const deviceId =
+        devices[0]?.id ?? offlineEnvelope?.device_id ?? '01950000-0000-7000-8000-000000000301';
+
+      if (isOfflineMode) {
+        const localShift = await openShiftOffline({
+          organizationId,
+          bakeryId: activeBranch.bakery_id,
+          branchId: activeBranch.id,
+          branchCode: activeBranch.code,
+          userId,
+          deviceId,
+          openingCash: Number(quickOpenFloat) || 0,
+        });
+        setFeedback({
+          tone: 'success',
+          text: isArabic
+            ? `تم فتح الوردية ${localShift.session_number} محلياً (بانتظار المزامنة).`
+            : `Shift ${localShift.session_number} opened locally (pending sync).`,
+        });
+      } else {
+        await openCashSession({
+          organizationId,
+          branchId: activeBranch.id,
+          branchCode: activeBranch.code,
+          deviceId: devices[0]?.id ?? null,
+          openingCash: Number(quickOpenFloat) || 0,
+        });
+        setFeedback({
+          tone: 'success',
+          text: isArabic ? 'تم فتح الوردية بنجاح. نقطة البيع جاهزة الآن.' : 'Shift opened. POS is ready.',
+        });
+      }
       await refreshData();
     } catch (err) {
       setFeedback({
@@ -279,23 +479,47 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
 
     setBusy(true);
     try {
-      const created = await createPosSale({
-        organizationId,
-        branchId: activeBranch.id,
-        branchCode: activeBranch.code,
-        cashSessionId: openSession.id,
-        productId: product.id,
-        productPriceId: activePrice.id,
-        quantity,
-        unitPrice,
-        paymentMethod,
-        cashReceivedAmount: effectiveCashInput,
-        bankTransferAmount: effectiveBankInput,
-        allowBankTransfer,
-        allowCreditSales,
-        deviceId: devices[0]?.id ?? null,
-        deviceCode: devices[0]?.device_code ?? 'POS01',
-      });
+      const deviceId =
+        devices[0]?.id ?? offlineEnvelope?.device_id ?? '01950000-0000-7000-8000-000000000301';
+      const deviceCode = devices[0]?.device_code ?? offlineEnvelope?.device_code ?? 'D01';
+
+      const created = isOfflineMode
+        ? await createSaleOffline({
+            organizationId,
+            bakeryId: activeBranch.bakery_id,
+            branchId: activeBranch.id,
+            branchCode: activeBranch.code,
+            userId,
+            deviceId,
+            deviceCode,
+            cashSessionId: openSession.id,
+            productId: product.id,
+            productPriceId: activePrice.id,
+            quantity,
+            unitPrice,
+            paymentMethod,
+            cashReceivedAmount: effectiveCashInput,
+            bankTransferAmount: effectiveBankInput,
+            allowBankTransfer,
+            allowCreditSales,
+          })
+        : await createPosSale({
+            organizationId,
+            branchId: activeBranch.id,
+            branchCode: activeBranch.code,
+            cashSessionId: openSession.id,
+            productId: product.id,
+            productPriceId: activePrice.id,
+            quantity,
+            unitPrice,
+            paymentMethod,
+            cashReceivedAmount: effectiveCashInput,
+            bankTransferAmount: effectiveBankInput,
+            allowBankTransfer,
+            allowCreditSales,
+            deviceId: devices[0]?.id ?? null,
+            deviceCode,
+          });
 
       setQuantityStr('10');
       setPaymentMethod('cash');
@@ -303,9 +527,13 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
       setBankTransferStr('');
       setFeedback({
         tone: 'success',
-        text: isArabic
-          ? `تم تسجيل الفاتورة ${created.sale_number} بنجاح (${quantity} رغيفة · ${formatSdg(created.total_amount)}).`
-          : `Sale ${created.sale_number} recorded (${quantity} loaves · ${formatSdg(created.total_amount)}).`,
+        text: isOfflineMode
+          ? isArabic
+            ? `تم حفظ الفاتورة ${created.sale_number} محلياً في طابور المزامنة (${quantity} رغيفة · ${formatSdg(created.total_amount)}).`
+            : `Sale ${created.sale_number} saved locally to sync queue (${quantity} loaves · ${formatSdg(created.total_amount)}).`
+          : isArabic
+            ? `تم تسجيل الفاتورة ${created.sale_number} بنجاح (${quantity} رغيفة · ${formatSdg(created.total_amount)}).`
+            : `Sale ${created.sale_number} recorded (${quantity} loaves · ${formatSdg(created.total_amount)}).`,
       });
       await refreshData();
       if (openPrintAfter) {
@@ -432,6 +660,17 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
           </div>
         }
       />
+
+      {isOfflineMode && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-950">
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <CloudOff className="h-4 w-4 shrink-0 text-amber-800" />
+            {isArabic
+              ? 'البيع يعمل محلياً دون إنترنت — تُحفظ الفواتير في IndexedDB وتُرفع تلقائياً فور عودة الاتصال.'
+              : 'Offline POS active — sales are saved locally in IndexedDB and sync automatically when online.'}
+          </span>
+        </div>
+      )}
 
       {!loading && !openSession && (
         <Card className="border-amber-300 bg-amber-50/70">
@@ -780,6 +1019,11 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                             ({isArabic ? 'ملغاة' : 'Voided'})
                           </span>
                         )}
+                        {sale.sync_status !== 'synced' && (
+                          <span className="ms-1.5 text-xs font-semibold text-amber-800">
+                            · {isArabic ? 'محلي — بانتظار المزامنة' : 'Local — Pending Sync'}
+                          </span>
+                        )}
                       </p>
                       <p className="text-xs text-stone-500">
                         {formatKhartoumDateTime(sale.local_created_at, locale)}
@@ -805,7 +1049,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                           <Printer className="h-3.5 w-3.5" />
                           {isArabic ? 'إيصال' : 'Receipt'}
                         </Button>
-                        {!sale.is_voided && (
+                        {!sale.is_voided && sale.sync_status === 'synced' && !isOfflineMode && (
                           <Button
                             variant="ghost"
                             disabled={busy}

@@ -3,6 +3,7 @@ import {
   Building2,
   Flame,
   Receipt,
+  RefreshCw,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -26,6 +27,7 @@ interface SidebarProps {
 const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
   'pos-terminal': ShoppingBag,
   'cash-shifts': Wallet,
+  'sync-center': RefreshCw,
   'suppliers-purchases': Truck,
   'inventory-ledgers': Boxes,
   'recipes-production': Flame,

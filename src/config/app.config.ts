@@ -9,7 +9,7 @@ export const APP_CONFIG = {
   timezone: envConfig.timezone,
   defaultLocale: envConfig.defaultLocale,
   defaultDirection: envConfig.defaultDirection,
-  phaseLabel: 'المرحلة 4 — العمليات التشغيلية ونقطة البيع',
+  phaseLabel: 'المرحلة 5 — العمل دون إنترنت ومحرك المزامنة والتعارضات',
 } as const;
 
 export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
@@ -26,6 +26,13 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
     labelAr: 'الصندوق والورديات',
     labelEn: 'Cash & Shifts',
     requiredPermissions: ['pos:sell', 'shift:approve', 'dashboard:branch'],
+  },
+  {
+    id: 'sync-center',
+    group: 'operations',
+    labelAr: 'المزامنة والتعارضات',
+    labelEn: 'Sync & Conflicts',
+    requiredPermissions: ['pos:sell', 'sync:resolve', 'shift:approve', 'dashboard:branch'],
   },
   {
     id: 'suppliers-purchases',

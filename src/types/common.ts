@@ -7,6 +7,7 @@ export type ThemeMode = 'light' | 'system';
 export type ShellNavSectionId =
   | 'pos-terminal'
   | 'cash-shifts'
+  | 'sync-center'
   | 'suppliers-purchases'
   | 'inventory-ledgers'
   | 'recipes-production'

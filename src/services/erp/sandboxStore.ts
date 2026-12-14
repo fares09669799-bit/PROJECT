@@ -9,6 +9,14 @@ import {
   round3,
   round4,
 } from '../../domain/erpMath';
+import { evaluateOfflineSaleServerRules } from '../../domain/syncEngine';
+import type {
+  ConflictResolutionStatus,
+  OutboxRecord,
+  SyncBatchItemResult,
+  SyncBatchRpcResponse,
+  SyncConflictRow,
+} from '../../types/offline';
 import type {
   BakeryRow,
   BranchRow,
@@ -134,6 +142,8 @@ export interface SandboxState {
   employees: EmployeeRow[];
   employeePayments: EmployeePaymentRow[];
   approvals: ApprovalRow[];
+  syncedOperationUuids: string[];
+  syncConflicts: SyncConflictRow[];
   saleSequence: number;
   shiftSequence: number;
   batchSequence: number;
@@ -737,6 +747,41 @@ function createSeedState(): SandboxState {
     ],
     employeePayments: [],
     approvals: [],
+    syncedOperationUuids: ['seed-shift-1', 'seed-sale-1'],
+    syncConflicts: [
+      {
+        id: '01950000-0000-7000-8000-000000009001',
+        organization_id: ORG_ID,
+        bakery_id: BAKERY_ID,
+        branch_id: BRANCH_RIYADH_ID,
+        device_id: DEVICE_D01_ID,
+        operation_uuid: '01950000-0000-7000-8000-000000009101',
+        conflict_type: 'price_mismatch',
+        entity_type: 'sale',
+        entity_id: '01950000-0000-7000-8000-000000009201',
+        client_payload: {
+          operation_type: 'SALE_CREATE',
+          local_timestamp: '2026-12-14T05:40:00.000Z',
+          payload: {
+            quantity_loaves: 25,
+            unit_price_sdg: 140,
+            total_amount_sdg: 3500,
+            payment_method: 'cash',
+          },
+        },
+        server_snapshot: {
+          expected_price_sdg: 150,
+          effective_from: '2026-12-01T00:00:00.000Z',
+          grace_hours: 24,
+          reason: 'سعر الرغيفة المعتمد على الخادم 150 SDG بينما أرسل الجهاز 140 SDG بعد انتهاء نافذة السماح',
+        },
+        status: 'open',
+        resolved_by: null,
+        resolution_notes: null,
+        resolved_at: null,
+        created_at: now,
+      },
+    ],
     saleSequence: 2,
     shiftSequence: 2,
     batchSequence: 2,
@@ -750,7 +795,14 @@ function loadState(): SandboxState {
   try {
     const raw = window.localStorage.getItem(SANDBOX_STORAGE_KEY);
     if (raw) {
-      cachedState = JSON.parse(raw) as SandboxState;
+      const parsed = JSON.parse(raw) as Partial<SandboxState>;
+      const base = createSeedState();
+      cachedState = {
+        ...base,
+        ...parsed,
+        syncedOperationUuids: parsed.syncedOperationUuids ?? base.syncedOperationUuids,
+        syncConflicts: parsed.syncConflicts ?? base.syncConflicts,
+      };
       return cachedState;
     }
   } catch {
@@ -2330,5 +2382,535 @@ export const sandboxOps = {
       }
     }
     saveState(st);
+  },
+
+  sendDeviceHeartbeat(deviceId: string): { device_id: string; server_time: string } {
+    const st = loadState();
+    const now = new Date().toISOString();
+    const dev = st.devices.find((d) => d.id === deviceId);
+    if (dev) {
+      dev.last_seen_at = now;
+      saveState(st);
+    }
+    return { device_id: deviceId, server_time: now };
+  },
+
+  listSyncConflicts(branchId?: string): SyncConflictRow[] {
+    const st = loadState();
+    const list = branchId
+      ? st.syncConflicts.filter((c) => c.branch_id === branchId)
+      : st.syncConflicts;
+    return [...list].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+
+  resolveSyncConflict(
+    conflictId: string,
+    status: Exclude<ConflictResolutionStatus, 'open'>,
+    resolutionNotes: string,
+  ): SyncConflictRow {
+    const st = loadState();
+    const row = st.syncConflicts.find((c) => c.id === conflictId);
+    if (!row) throw new Error('سجل التعارض غير موجود.');
+    if (row.status !== 'open') throw new Error('تم البت في هذا التعارض مسبقاً.');
+    if (!resolutionNotes.trim()) throw new Error('يجب إدخال ملاحظات سبب القرار الإداري.');
+    row.status = status;
+    row.resolved_by = USER_ID;
+    row.resolution_notes = resolutionNotes.trim();
+    row.resolved_at = new Date().toISOString();
+    saveState(st);
+    return { ...row };
+  },
+
+  syncOfflineBatch(deviceId: string, operations: OutboxRecord[]): SyncBatchRpcResponse {
+    const st = loadState();
+    const nowIso = new Date().toISOString();
+    const dev = st.devices.find((d) => d.id === deviceId) ?? st.devices[0];
+    if (!dev) {
+      throw new Error('الجهاز غير مسجل في النظام.');
+    }
+
+    const syncedSet = new Set(st.syncedOperationUuids);
+    const ordered = [...operations].sort((a, b) => a.local_seq - b.local_seq);
+    const results: SyncBatchItemResult[] = [];
+    const serverMs = Date.parse(nowIso);
+    const maxSkewMinutes = 15;
+    const graceHours = 24;
+
+    for (const op of ordered) {
+      if (syncedSet.has(op.operation_uuid)) {
+        results.push({ operation_uuid: op.operation_uuid, status: 'already_synced' });
+        continue;
+      }
+
+      const localMs = Date.parse(op.local_timestamp);
+      const skewMinutes = (localMs - serverMs) / 60_000;
+      if (skewMinutes > maxSkewMinutes) {
+        const conflict: SyncConflictRow = {
+          id: generateUuidV7(),
+          organization_id: ORG_ID,
+          bakery_id: op.bakery_id || BAKERY_ID,
+          branch_id: op.branch_id || dev.branch_id,
+          device_id: dev.id,
+          operation_uuid: op.operation_uuid,
+          conflict_type: 'device_clock_skew',
+          entity_type: op.entity_type,
+          entity_id: op.entity_id,
+          client_payload: op as unknown as Record<string, unknown>,
+          server_snapshot: {
+            server_time: nowIso,
+            skew_minutes: round2(skewMinutes),
+            max_allowed_minutes: maxSkewMinutes,
+          },
+          status: 'open',
+          resolved_by: null,
+          resolution_notes: null,
+          resolved_at: null,
+          created_at: nowIso,
+        };
+        st.syncConflicts.unshift(conflict);
+        results.push({
+          operation_uuid: op.operation_uuid,
+          status: 'conflict',
+          conflict_type: 'device_clock_skew',
+          conflict_id: conflict.id,
+          error_message: 'ساعة الجهاز متقدمة عن وقت الخادم بأكثر من الحد المسموح.',
+        });
+        continue;
+      }
+
+      const payload = op.payload as Record<string, unknown>;
+      const branch = st.branches.find((b) => b.id === op.branch_id) ?? st.branches[0];
+      if (!branch) {
+        results.push({
+          operation_uuid: op.operation_uuid,
+          status: 'conflict',
+          conflict_type: 'inactive_branch_or_user',
+          error_message: 'الفرع غير موجود.',
+        });
+        continue;
+      }
+
+      try {
+        if (op.operation_type === 'SHIFT_OPEN') {
+          const shiftId = String(op.entity_id || payload.cash_session_id || generateUuidV7());
+          const existingSameId = st.cashSessions.find((s) => s.id === shiftId);
+          if (!existingSameId) {
+            const existingOpen = st.cashSessions.find(
+              (s) => s.branch_id === branch.id && s.status === 'open',
+            );
+            if (existingOpen) {
+              throw new Error('توجد وردية مفتوحة بالفعل لهذا الفرع.');
+            }
+            const openingCash = round2(
+              Number(payload.opening_float_sdg ?? payload.opening_cash ?? 0),
+            );
+            const sessionNumber = String(
+              payload.session_number ??
+                `SH-${branch.code}-${String(st.shiftSequence++).padStart(3, '0')}`,
+            );
+            st.cashSessions.unshift({
+              id: shiftId,
+              organization_id: ORG_ID,
+              bakery_id: branch.bakery_id,
+              branch_id: branch.id,
+              cashier_id: USER_ID,
+              device_id: dev.id,
+              session_number: sessionNumber,
+              opened_at: op.local_timestamp,
+              closed_at: null,
+              opening_cash: openingCash,
+              client_expected_cash: null,
+              expected_cash: openingCash,
+              actual_cash: null,
+              variance_amount: null,
+              variance_reason: null,
+              status: 'open',
+              manager_approved_by: null,
+              manager_approved_at: null,
+              idempotency_key: op.operation_uuid,
+              sync_status: 'synced',
+              created_at: nowIso,
+            });
+            if (openingCash > 0) {
+              st.cashTransactions.unshift({
+                id: generateUuidV7(),
+                organization_id: ORG_ID,
+                branch_id: branch.id,
+                cash_session_id: shiftId,
+                transaction_type: 'opening',
+                direction: 'in',
+                amount: openingCash,
+                reference_type: 'cash_sessions',
+                reference_id: shiftId,
+                idempotency_key: `shift_open:${op.operation_uuid}`,
+                created_by: USER_ID,
+                local_created_at: op.local_timestamp,
+                created_at: nowIso,
+                notes: `رصيد افتتاحي متزامن للوردية ${sessionNumber}`,
+              });
+            }
+          }
+        } else if (op.operation_type === 'SALE_CREATE') {
+          const shiftId = String(payload.cash_session_id ?? '');
+          const cs = st.cashSessions.find((s) => s.id === shiftId);
+          if (!cs || cs.status !== 'open') {
+            throw new Error('الوردية المرتبطة بعملية البيع ليست مفتوحة.');
+          }
+          const productId = String(payload.product_id ?? PRODUCT_BREAD_ID);
+          const qty = Number(payload.quantity_loaves ?? payload.quantity ?? 0);
+          const unitPrice = Number(payload.unit_price_sdg ?? payload.unit_price ?? 0);
+          const totalAmount = Number(payload.total_amount_sdg ?? payload.total_amount ?? 0);
+
+          const validation = evaluateOfflineSaleServerRules({
+            product_id: productId,
+            branch_id: branch.id,
+            bakery_id: branch.bakery_id,
+            quantity_loaves: qty,
+            unit_price_sdg: unitPrice,
+            total_amount_sdg: totalAmount,
+            local_timestamp: op.local_timestamp,
+            server_now_iso: nowIso,
+            device_last_sync_at: dev.last_sync_at,
+            price_offline_grace_hours: graceHours,
+            device_clock_skew_max_minutes: maxSkewMinutes,
+            price_history: st.prices.map((p) => ({
+              product_id: p.product_id,
+              branch_id: p.branch_id,
+              bakery_id: branch.bakery_id,
+              unit_price_sdg: p.unit_price,
+              effective_from: p.effective_from,
+              created_at: p.created_at,
+            })),
+          });
+
+          if (!validation.ok && validation.conflict_type) {
+            const conflict: SyncConflictRow = {
+              id: generateUuidV7(),
+              organization_id: ORG_ID,
+              bakery_id: branch.bakery_id,
+              branch_id: branch.id,
+              device_id: dev.id,
+              operation_uuid: op.operation_uuid,
+              conflict_type: validation.conflict_type,
+              entity_type: 'sale',
+              entity_id: op.entity_id,
+              client_payload: op as unknown as Record<string, unknown>,
+              server_snapshot: validation.server_snapshot ?? {},
+              status: 'open',
+              resolved_by: null,
+              resolution_notes: null,
+              resolved_at: null,
+              created_at: nowIso,
+            };
+            st.syncConflicts.unshift(conflict);
+            results.push({
+              operation_uuid: op.operation_uuid,
+              status: 'conflict',
+              conflict_type: validation.conflict_type,
+              conflict_id: conflict.id,
+              error_message: validation.error_message,
+            });
+            continue;
+          }
+
+          const paymentMethod = (payload.payment_method as PosPaymentMethod) ?? 'cash';
+          const cashReceived = Number(
+            payload.cash_received_amount ?? (paymentMethod === 'cash' ? totalAmount : 0),
+          );
+          const bankTransfer = Number(
+            payload.bank_transfer_amount ?? (paymentMethod === 'bank_transfer' ? totalAmount : 0),
+          );
+          const brSettings = st.branchSettings.find((s) => s.branch_id === branch.id);
+          const calc = computePosPaymentBreakdown({
+            quantity: qty,
+            unitPriceSdg: unitPrice,
+            paymentMethod,
+            cashReceivedSdg: cashReceived,
+            bankTransferSdg: bankTransfer,
+            allowBankTransfer: brSettings?.allow_bank_transfer_pos ?? true,
+            allowCreditSales: brSettings?.allow_credit_sales ?? true,
+          });
+          if (!calc.isValid) {
+            throw new Error(calc.errorAr ?? 'تفاصيل دفع الفاتورة غير متزنة.');
+          }
+
+          const saleId = op.entity_id || generateUuidV7();
+          const saleNumber = String(
+            payload.sale_number ??
+              `${branch.code}-${dev.device_code}-${String(st.saleSequence++).padStart(5, '0')}`,
+          );
+          const priceId = String(payload.product_price_id ?? st.prices[0]?.id ?? PRICE_V1_ID);
+
+          st.sales.unshift({
+            id: saleId,
+            organization_id: ORG_ID,
+            bakery_id: branch.bakery_id,
+            branch_id: branch.id,
+            cash_session_id: cs.id,
+            cashier_id: USER_ID,
+            created_by: USER_ID,
+            device_id: dev.id,
+            sale_number: saleNumber,
+            total_quantity: qty,
+            total_amount: calc.totalAmountSdg,
+            cash_received_amount: calc.cashReceivedSdg,
+            bank_transfer_amount: calc.bankTransferSdg,
+            amount_received: round2(calc.cashReceivedSdg + calc.bankTransferSdg),
+            change_amount: calc.changeAmountSdg,
+            remaining_amount: calc.remainingAmountSdg,
+            payment_method: paymentMethod,
+            local_created_at: op.local_timestamp,
+            server_received_at: nowIso,
+            idempotency_key: op.operation_uuid,
+            sync_status: 'synced',
+            is_voided: false,
+            void_reason: null,
+          });
+
+          st.saleItems.unshift({
+            id: generateUuidV7(),
+            organization_id: ORG_ID,
+            sale_id: saleId,
+            product_id: productId,
+            product_price_id: priceId,
+            quantity: qty,
+            unit_price: unitPrice,
+            line_total: calc.totalAmountSdg,
+          });
+
+          let pbal = st.productInventoryBalances.find(
+            (b) => b.branch_id === branch.id && b.product_id === productId,
+          );
+          if (!pbal) {
+            pbal = {
+              id: generateUuidV7(),
+              organization_id: ORG_ID,
+              branch_id: branch.id,
+              product_id: productId,
+              opening_qty: 0,
+              in_qty: 0,
+              out_qty: 0,
+              current_qty: 0,
+              is_negative_alert: false,
+              avg_unit_cost: 0,
+              updated_at: nowIso,
+            };
+            st.productInventoryBalances.push(pbal);
+          }
+          const before = pbal.current_qty;
+          pbal.out_qty += qty;
+          pbal.current_qty -= qty;
+          pbal.is_negative_alert = pbal.current_qty < 0;
+          pbal.updated_at = nowIso;
+
+          st.productInventoryMovements.unshift({
+            id: generateUuidV7(),
+            organization_id: ORG_ID,
+            branch_id: branch.id,
+            product_id: productId,
+            movement_type: 'sale_out',
+            quantity: qty,
+            unit_cost: pbal.avg_unit_cost,
+            balance_before: before,
+            balance_after: pbal.current_qty,
+            reference_type: 'sales',
+            reference_id: saleId,
+            idempotency_key: `sale_bread:${op.operation_uuid}`,
+            created_by: USER_ID,
+            notes: `بيع POS متزامن #${saleNumber}`,
+            created_at: nowIso,
+          });
+
+          if (calc.netCashIntoDrawerSdg > 0) {
+            st.cashTransactions.unshift({
+              id: generateUuidV7(),
+              organization_id: ORG_ID,
+              branch_id: branch.id,
+              cash_session_id: cs.id,
+              transaction_type: 'sale_receipt',
+              direction: 'in',
+              amount: calc.netCashIntoDrawerSdg,
+              reference_type: 'sales',
+              reference_id: saleId,
+              idempotency_key: `sale_cash:${op.operation_uuid}`,
+              created_by: USER_ID,
+              local_created_at: op.local_timestamp,
+              created_at: nowIso,
+              notes: `صافي نقد بيع متزامن #${saleNumber}`,
+            });
+          }
+        } else if (op.operation_type === 'CASH_HANDOVER') {
+          const shiftId = String(payload.cash_session_id ?? '');
+          const cs = st.cashSessions.find((s) => s.id === shiftId && s.status === 'open');
+          const amt = round2(Number(payload.amount_sdg ?? payload.amount ?? 0));
+          if (!cs || amt <= 0) {
+            throw new Error('الوردية ليست مفتوحة أو مبلغ التسليم غير صالح.');
+          }
+          const hoId = op.entity_id || generateUuidV7();
+          const hoType = (payload.handover_type as HandoverType) ?? 'mid_shift';
+          st.cashHandovers.unshift({
+            id: hoId,
+            organization_id: ORG_ID,
+            branch_id: branch.id,
+            cash_session_id: cs.id,
+            handed_over_by: USER_ID,
+            received_by: null,
+            amount: amt,
+            handover_type: hoType,
+            status: 'posted',
+            idempotency_key: op.operation_uuid,
+            notes: (payload.notes as string | null) ?? null,
+            local_created_at: op.local_timestamp,
+            created_at: nowIso,
+          });
+          st.cashTransactions.unshift({
+            id: generateUuidV7(),
+            organization_id: ORG_ID,
+            branch_id: branch.id,
+            cash_session_id: cs.id,
+            transaction_type: 'handover_out',
+            direction: 'out',
+            amount: amt,
+            reference_type: 'cash_handovers',
+            reference_id: hoId,
+            idempotency_key: `ho_cash:${op.operation_uuid}`,
+            created_by: USER_ID,
+            local_created_at: op.local_timestamp,
+            created_at: nowIso,
+            notes: (payload.notes as string | null) ?? 'تسليم عهدة متزامن',
+          });
+        } else if (op.operation_type === 'CREDIT_RECEIPT') {
+          const saleId = String(payload.sale_id ?? '');
+          const shiftId = (payload.cash_session_id as string | null) ?? null;
+          const paymentMethod =
+            (payload.payment_method as 'cash' | 'bank_transfer') ?? 'cash';
+          const amt = round2(Number(payload.amount_sdg ?? payload.amount ?? 0));
+          const sale = st.sales.find((s) => s.id === saleId && !s.is_voided);
+          if (!sale || amt <= 0) {
+            throw new Error('فاتورة التحصيل الآجل غير موجودة أو المبلغ غير صالح.');
+          }
+          const recId = op.entity_id || generateUuidV7();
+          st.customerCreditReceipts.unshift({
+            id: recId,
+            organization_id: ORG_ID,
+            branch_id: branch.id,
+            sale_id: sale.id,
+            cash_session_id: shiftId,
+            payment_method: paymentMethod,
+            amount: amt,
+            local_created_at: op.local_timestamp,
+            idempotency_key: op.operation_uuid,
+            created_by: USER_ID,
+            created_at: nowIso,
+          });
+          if (paymentMethod === 'cash') {
+            st.cashTransactions.unshift({
+              id: generateUuidV7(),
+              organization_id: ORG_ID,
+              branch_id: branch.id,
+              cash_session_id: shiftId,
+              transaction_type: 'credit_sale_receipt',
+              direction: 'in',
+              amount: amt,
+              reference_type: 'customer_credit_receipts',
+              reference_id: recId,
+              idempotency_key: `credit_rec:${op.operation_uuid}`,
+              created_by: USER_ID,
+              local_created_at: op.local_timestamp,
+              created_at: nowIso,
+              notes: `تحصيل آجل متزامن لفاتورة #${sale.sale_number}`,
+            });
+          }
+        } else if (op.operation_type === 'SHIFT_CLOSE') {
+          const shiftId = String(payload.cash_session_id ?? op.entity_id ?? '');
+          const cs = st.cashSessions.find((s) => s.id === shiftId);
+          if (!cs || cs.status !== 'open') {
+            const conflict: SyncConflictRow = {
+              id: generateUuidV7(),
+              organization_id: ORG_ID,
+              bakery_id: branch.bakery_id,
+              branch_id: branch.id,
+              device_id: dev.id,
+              operation_uuid: op.operation_uuid,
+              conflict_type: 'duplicate_shift_close',
+              entity_type: 'cash_session',
+              entity_id: shiftId,
+              client_payload: op as unknown as Record<string, unknown>,
+              server_snapshot: { current_status: cs?.status ?? null },
+              status: 'open',
+              resolved_by: null,
+              resolution_notes: null,
+              resolved_at: null,
+              created_at: nowIso,
+            };
+            st.syncConflicts.unshift(conflict);
+            results.push({
+              operation_uuid: op.operation_uuid,
+              status: 'conflict',
+              conflict_type: 'duplicate_shift_close',
+              conflict_id: conflict.id,
+              error_message: 'الوردية مغلقة مسبقاً أو غير موجودة.',
+            });
+            continue;
+          }
+          const actualCash = round2(
+            Number(payload.actual_cash_counted_sdg ?? payload.actual_cash ?? 0),
+          );
+          const sessionTxns = st.cashTransactions.filter((t) => t.cash_session_id === cs.id);
+          const expected = computeExpectedCashFromLedger(sessionTxns);
+          const varianceObj = computeCashShiftVariance(expected, actualCash, 0);
+          cs.expected_cash = expected;
+          cs.actual_cash = actualCash;
+          cs.variance_amount = varianceObj.varianceSdg;
+          cs.variance_reason = (payload.variance_notes as string | null) ?? null;
+          cs.closed_at = op.local_timestamp;
+          cs.status = 'pending_approval';
+          cs.sync_status = 'synced';
+        }
+
+        syncedSet.add(op.operation_uuid);
+        st.syncedOperationUuids = Array.from(syncedSet);
+        results.push({ operation_uuid: op.operation_uuid, status: 'synced' });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'خطأ في تطبيق العملية على الخادم.';
+        const conflict: SyncConflictRow = {
+          id: generateUuidV7(),
+          organization_id: ORG_ID,
+          bakery_id: branch.bakery_id,
+          branch_id: branch.id,
+          device_id: dev.id,
+          operation_uuid: op.operation_uuid,
+          conflict_type: 'financial_rule_violation',
+          entity_type: op.entity_type,
+          entity_id: op.entity_id,
+          client_payload: op as unknown as Record<string, unknown>,
+          server_snapshot: { error: message },
+          status: 'open',
+          resolved_by: null,
+          resolution_notes: null,
+          resolved_at: null,
+          created_at: nowIso,
+        };
+        st.syncConflicts.unshift(conflict);
+        results.push({
+          operation_uuid: op.operation_uuid,
+          status: 'conflict',
+          conflict_type: 'financial_rule_violation',
+          conflict_id: conflict.id,
+          error_message: message,
+        });
+      }
+    }
+
+    dev.last_sync_at = nowIso;
+    dev.last_seen_at = nowIso;
+    saveState(st);
+
+    return {
+      device_id: dev.id,
+      processed_count: results.length,
+      server_time: nowIso,
+      results,
+    };
   },
 };

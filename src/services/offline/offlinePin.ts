@@ -158,6 +158,42 @@ export async function loadProvisionedOfflineContext(): Promise<{
   }
 }
 
+const BOOTSTRAP_META_PIN_LOCK_KEY = 'offline_pin_lockout';
+const MAX_PIN_ATTEMPTS = 5;
+const PIN_LOCKOUT_MS = 5 * 60_000;
+
+interface PinLockState {
+  failedAttempts: number;
+  lockedUntilMs: number | null;
+}
+
+async function readPinLockState(): Promise<PinLockState> {
+  try {
+    const db = await openLocalDatabase();
+    const row = await db.get('bootstrap_meta', BOOTSTRAP_META_PIN_LOCK_KEY);
+    const val = row?.value as Partial<PinLockState> | undefined;
+    return {
+      failedAttempts: typeof val?.failedAttempts === 'number' ? val.failedAttempts : 0,
+      lockedUntilMs: typeof val?.lockedUntilMs === 'number' ? val.lockedUntilMs : null,
+    };
+  } catch {
+    return { failedAttempts: 0, lockedUntilMs: null };
+  }
+}
+
+async function writePinLockState(state: PinLockState): Promise<void> {
+  try {
+    const db = await openLocalDatabase();
+    await db.put('bootstrap_meta', {
+      key: BOOTSTRAP_META_PIN_LOCK_KEY,
+      value: state,
+      updated_at: new Date().toISOString(),
+    });
+  } catch {
+    // ignore storage error
+  }
+}
+
 export async function unlockWithOfflinePin(pin: string): Promise<{
   ok: boolean;
   envelope: OfflineAuthEnvelope | null;
@@ -174,9 +210,44 @@ export async function unlockWithOfflinePin(pin: string): Promise<{
       error: 'انتهت مدة صلاحية العمل دون إنترنت لهذا الجهاز؛ يلزم تسجيل الدخول بالإنترنت.',
     };
   }
+
+  const nowMs = Date.now();
+  const lockState = await readPinLockState();
+  if (lockState.lockedUntilMs && lockState.lockedUntilMs > nowMs) {
+    const remainingSec = Math.ceil((lockState.lockedUntilMs - nowMs) / 1000);
+    const remainingMin = Math.max(1, Math.ceil(remainingSec / 60));
+    return {
+      ok: false,
+      envelope: null,
+      error: `تم قفل رمز PIN مؤقتاً بعد ${MAX_PIN_ATTEMPTS} محاولات خاطئة. يرجى المحاولة بعد ${remainingMin} دقيقة.`,
+    };
+  }
+
   const valid = await verifyOfflinePinHash(pin, envelope.pin_salt_hex, envelope.pin_hash_hex);
   if (!valid) {
-    return { ok: false, envelope: null, error: 'رمز PIN المحلي غير صحيح.' };
+    const nextAttempts = lockState.failedAttempts + 1;
+    if (nextAttempts >= MAX_PIN_ATTEMPTS) {
+      await writePinLockState({
+        failedAttempts: 0,
+        lockedUntilMs: nowMs + PIN_LOCKOUT_MS,
+      });
+      return {
+        ok: false,
+        envelope: null,
+        error: `تم تجاوز الحد الأقصى (${MAX_PIN_ATTEMPTS} محاولات). تم قفل رمز PIN المحلي لمدة 5 دقائق.`,
+      };
+    }
+    await writePinLockState({
+      failedAttempts: nextAttempts,
+      lockedUntilMs: null,
+    });
+    return {
+      ok: false,
+      envelope: null,
+      error: `رمز PIN المحلي غير صحيح (تبقى ${MAX_PIN_ATTEMPTS - nextAttempts} محاولات).`,
+    };
   }
+
+  await writePinLockState({ failedAttempts: 0, lockedUntilMs: null });
   return { ok: true, envelope };
 }

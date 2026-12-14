@@ -42,6 +42,12 @@ import type {
   SupplierPaymentRow,
   SupplierRow,
 } from '../../types/erp';
+import type {
+  ConflictResolutionStatus,
+  OutboxRecord,
+  SyncBatchRpcResponse,
+  SyncConflictRow,
+} from '../../types/offline';
 import { generateUuidV7 } from '../../utils/uuid';
 import { getSupabaseClient } from '../supabase/client';
 import { isSandboxRuntimeActive, sandboxOps } from './sandboxStore';
@@ -1161,4 +1167,109 @@ export async function recordEmployeePayment(input: {
   });
   if (error || !data) throw new Error(error?.message ?? 'تعذر تسجيل صرف الموظف.');
   return data;
+}
+
+// ============================================================================
+// 6. Phase 5 — Offline Sync Batch, Device Heartbeat & Conflict Resolution
+// ============================================================================
+
+export async function sendDeviceHeartbeat(
+  deviceId: string,
+): Promise<{ device_id: string; server_time: string }> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.sendDeviceHeartbeat(deviceId);
+  }
+  const supabase = getSupabaseClient()!;
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{
+      data: { device_id: string; server_time: string } | null;
+      error: { message: string } | null;
+    }>
+  )('rpc_device_heartbeat', { p_device_id: deviceId });
+
+  if (error || !data) {
+    throw new Error(error?.message ?? 'تعذر إرسال نبض الجهاز.');
+  }
+  return data;
+}
+
+export async function syncOfflineBatchRpc(
+  deviceId: string,
+  operations: OutboxRecord[],
+): Promise<SyncBatchRpcResponse> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.syncOfflineBatch(deviceId, operations);
+  }
+  const supabase = getSupabaseClient()!;
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{
+      data: SyncBatchRpcResponse | null;
+      error: { message: string; status?: number } | null;
+    }>
+  )('rpc_sync_offline_batch', {
+    p_device_id: deviceId,
+    p_operations: operations,
+  });
+
+  if (error || !data) {
+    const err = new Error(error?.message ?? 'تعذر تنفيذ مزامنة الدفعة.') as Error & {
+      status?: number;
+    };
+    err.status = error?.status;
+    throw err;
+  }
+  return data;
+}
+
+export async function listSyncConflicts(
+  organizationId: string,
+  branchId?: string,
+): Promise<SyncConflictRow[]> {
+  if (shouldUseSandbox()) {
+    return sandboxOps.listSyncConflicts(branchId);
+  }
+  const supabase = getSupabaseClient()!;
+  let query = supabase
+    .from('sync_conflicts')
+    .select('*')
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (branchId) {
+    query = query.eq('branch_id', branchId);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as SyncConflictRow[];
+}
+
+export async function resolveSyncConflict(input: {
+  conflictId: string;
+  resolutionStatus: Exclude<ConflictResolutionStatus, 'open'>;
+  resolutionNotes: string;
+}): Promise<void> {
+  if (shouldUseSandbox()) {
+    sandboxOps.resolveSyncConflict(input.conflictId, input.resolutionStatus, input.resolutionNotes);
+    return;
+  }
+  const supabase = getSupabaseClient()!;
+  const { error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ error: { message: string } | null }>
+  )('rpc_resolve_sync_conflict', {
+    p_conflict_id: input.conflictId,
+    p_resolution_status: input.resolutionStatus,
+    p_resolution_notes: input.resolutionNotes.trim(),
+  });
+  if (error) throw new Error(error.message);
 }

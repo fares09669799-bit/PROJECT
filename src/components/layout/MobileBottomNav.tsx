@@ -3,6 +3,7 @@ import {
   Building2,
   Flame,
   Receipt,
+  RefreshCw,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -24,6 +25,7 @@ interface MobileBottomNavProps {
 const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
   'pos-terminal': ShoppingBag,
   'cash-shifts': Wallet,
+  'sync-center': RefreshCw,
   'suppliers-purchases': Truck,
   'inventory-ledgers': Boxes,
   'recipes-production': Flame,
@@ -38,6 +40,7 @@ const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
 const SHORT_LABELS: Record<ShellNavSectionId, { ar: string; en: string }> = {
   'pos-terminal': { ar: 'البيع', en: 'POS' },
   'cash-shifts': { ar: 'الصندوق', en: 'Cash' },
+  'sync-center': { ar: 'المزامنة', en: 'Sync' },
   'suppliers-purchases': { ar: 'المشتريات', en: 'Purchases' },
   'inventory-ledgers': { ar: 'المخزون', en: 'Stock' },
   'recipes-production': { ar: 'الإنتاج', en: 'Produce' },
