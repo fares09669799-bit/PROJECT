@@ -4,10 +4,19 @@ interface SidebarProps {
   items: readonly ShellNavItem[];
   activeSection: ShellNavSectionId;
   locale: AppLocale;
+  organizationName: string;
+  roleLabelAr: string;
   onSelectSection: (section: ShellNavSectionId) => void;
 }
 
-export function Sidebar({ items, activeSection, locale, onSelectSection }: SidebarProps) {
+export function Sidebar({
+  items,
+  activeSection,
+  locale,
+  organizationName,
+  roleLabelAr,
+  onSelectSection,
+}: SidebarProps) {
   const isArabic = locale === 'ar';
 
   return (
@@ -20,10 +29,8 @@ export function Sidebar({ items, activeSection, locale, onSelectSection }: Sideb
             className="h-9 w-9 shrink-0 rounded-lg bg-amber-100 p-0.5"
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold">BakeManager</p>
-            <p className="truncate text-xs text-amber-200">
-              {isArabic ? 'نظام إدارة المخابز البلدية' : 'Bakery ERP/POS Foundation'}
-            </p>
+            <p className="truncate text-sm font-bold">{organizationName}</p>
+            <p className="truncate text-xs text-amber-200">{roleLabelAr}</p>
           </div>
         </div>
 
@@ -53,12 +60,12 @@ export function Sidebar({ items, activeSection, locale, onSelectSection }: Sideb
 
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-stone-600">
         <p className="font-semibold text-amber-950">
-          {isArabic ? 'المرحلة 2: الأساس المعماري' : 'Phase 2: Project Foundation'}
+          {isArabic ? 'المرحلة 3: الهوية والصلاحيات' : 'Phase 3: Auth & Org RBAC'}
         </p>
         <p className="mt-1">
           {isArabic
-            ? 'هيكل الواجهة والحدود التقنية فقط دون وحدات تشغيلية أو بيانات وهمية.'
-            : 'App shell & architectural boundaries only. No business modules or mock data.'}
+            ? 'تسجيل الدخول، Edge Function للمستخدمين، عزل الفروع عبر RLS، وتسعير العيش البلدي.'
+            : 'Auth, Edge Function staff provisioning, RLS branch isolation, & pricing.'}
         </p>
       </div>
     </aside>

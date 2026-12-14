@@ -10,7 +10,11 @@ interface TopBarProps {
   direction: TextDirection;
   networkStatus: NetworkStatusSnapshot;
   pwaState: PwaInstallState;
+  userName: string;
+  roleLabelAr: string;
+  isOfflineUnlocked: boolean;
   onToggleLocale: () => void;
+  onSignOutOrLock: () => void;
 }
 
 export function TopBar({
@@ -18,7 +22,11 @@ export function TopBar({
   direction,
   networkStatus,
   pwaState,
+  userName,
+  roleLabelAr,
+  isOfflineUnlocked,
   onToggleLocale,
+  onSignOutOrLock,
 }: TopBarProps) {
   const isArabic = locale === 'ar';
 
@@ -34,29 +42,39 @@ export function TopBar({
           />
           {networkStatus.isBrowserOnline
             ? isArabic
-              ? 'متصل بالشبكة'
+              ? 'متصل'
               : 'Online'
             : isArabic
               ? 'غير متصل'
               : 'Offline'}
         </Badge>
-        <Badge tone="neutral">{APP_CONFIG.timezone}</Badge>
-        <Badge tone="warning">{APP_CONFIG.currency}</Badge>
+        <Badge tone="warning">{roleLabelAr}</Badge>
+        <span className="hidden text-xs font-medium text-stone-600 sm:inline">{userName}</span>
+        <Badge tone="neutral">{APP_CONFIG.currency}</Badge>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {pwaState.isInstallable && (
           <Button variant="secondary" onClick={() => void pwaState.promptInstall()}>
-            {isArabic ? 'تثبيت التطبيق PWA' : 'Install PWA'}
+            {isArabic ? 'تثبيت PWA' : 'Install PWA'}
           </Button>
         )}
         {pwaState.needsRefresh && (
           <Button variant="primary" onClick={() => void pwaState.updateServiceWorker()}>
-            {isArabic ? 'تحديث الإصدار' : 'Update App'}
+            {isArabic ? 'تحديث' : 'Update'}
           </Button>
         )}
         <Button variant="ghost" onClick={onToggleLocale}>
-          {isArabic ? `English (LTR)` : `العربية (RTL)`} · {direction.toUpperCase()}
+          {isArabic ? 'EN' : 'عربي'} · {direction.toUpperCase()}
+        </Button>
+        <Button variant="secondary" onClick={onSignOutOrLock}>
+          {isOfflineUnlocked
+            ? isArabic
+              ? 'قفل الجلسة'
+              : 'Lock PIN'
+            : isArabic
+              ? 'تسجيل الخروج'
+              : 'Sign Out'}
         </Button>
       </div>
     </header>
