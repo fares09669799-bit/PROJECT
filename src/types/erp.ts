@@ -93,6 +93,46 @@ export interface PosReceiptPayload {
   footerText: string;
 }
 
+export type TransferStatus =
+  | 'draft'
+  | 'approved'
+  | 'in_transit'
+  | 'received'
+  | 'partially_received'
+  | 'cancelled';
+
+export type TransferDiscrepancyStatus =
+  | 'none'
+  | 'pending_approval'
+  | 'resolved_loss'
+  | 'resolved_returned';
+
+export type StockTransferRow = Database['public']['Tables']['stock_transfers']['Row'];
+export type StockTransferItemRow = Database['public']['Tables']['stock_transfer_items']['Row'];
+export type AuditLogRow = Database['public']['Tables']['audit_logs']['Row'];
+
+export interface StockTransferWithItems extends StockTransferRow {
+  source_branch_name?: string;
+  destination_branch_name?: string;
+  items: StockTransferItemRow[];
+}
+
+export interface BranchConnectivityStatus {
+  organizationId: string;
+  bakeryId: string;
+  bakeryName: string;
+  branchId: string;
+  branchCode: string;
+  branchName: string;
+  branchStatus: string;
+  activeDevicesCount: number;
+  lastSeenAt: string | null;
+  lastSyncAt: string | null;
+  minutesSinceLastSeen: number | null;
+  offlineThresholdMinutes: number;
+  isOffline: boolean;
+}
+
 export interface BranchPnlSummary {
   totalSalesSdg: number;
   cashReceiptsSdg: number;
@@ -106,3 +146,4 @@ export interface BranchPnlSummary {
   postProductionWasteSdg: number;
   netProfitSdg: number;
 }
+

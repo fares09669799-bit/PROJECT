@@ -9,10 +9,24 @@ export const APP_CONFIG = {
   timezone: envConfig.timezone,
   defaultLocale: envConfig.defaultLocale,
   defaultDirection: envConfig.defaultDirection,
-  phaseLabel: 'المرحلة 5 — العمل دون إنترنت ومحرك المزامنة والتعارضات',
+  phaseLabel: 'المرحلة 6 — لوحة المالك والتحويلات والتقارير المركزية',
 } as const;
 
 export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
+  {
+    id: 'owner-dashboard',
+    group: 'executive',
+    labelAr: 'لوحة التحكم المركزية',
+    labelEn: 'Central Dashboard',
+    requiredPermissions: ['dashboard:consolidated', 'dashboard:branch'],
+  },
+  {
+    id: 'reports-center',
+    group: 'executive',
+    labelAr: 'التقارير والتصدير (15)',
+    labelEn: 'Reports & Export',
+    requiredPermissions: ['report:consolidated', 'report:branch'],
+  },
   {
     id: 'pos-terminal',
     group: 'operations',
@@ -33,6 +47,13 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
     labelAr: 'المزامنة والتعارضات',
     labelEn: 'Sync & Conflicts',
     requiredPermissions: ['pos:sell', 'sync:resolve', 'shift:approve', 'dashboard:branch'],
+  },
+  {
+    id: 'stock-transfers',
+    group: 'operations',
+    labelAr: 'التحويلات بين الفروع',
+    labelEn: 'Branch Transfers',
+    requiredPermissions: ['transfer:manage', 'transfer:receive'],
   },
   {
     id: 'suppliers-purchases',

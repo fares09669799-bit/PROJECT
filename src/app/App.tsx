@@ -9,13 +9,16 @@ import { ExpensesPayrollView } from '../features/erp/ExpensesPayrollView';
 import { InventoryLedgersView } from '../features/erp/InventoryLedgersView';
 import { PosTerminalView } from '../features/erp/PosTerminalView';
 import { RecipesProductionView } from '../features/erp/RecipesProductionView';
+import { StockTransfersView } from '../features/erp/StockTransfersView';
 import { SuppliersPurchasesView } from '../features/erp/SuppliersPurchasesView';
+import { OwnerDashboardView } from '../features/executive/OwnerDashboardView';
 import { SyncCenterView } from '../features/offline/SyncCenterView';
 import { AccessOverviewView } from '../features/org/AccessOverviewView';
 import { BakeriesBranchesView } from '../features/org/BakeriesBranchesView';
 import { DevicesProvisioningView } from '../features/org/DevicesProvisioningView';
 import { ProductsPricingView } from '../features/org/ProductsPricingView';
 import { UsersRbacView } from '../features/org/UsersRbacView';
+import { ReportsCenterView } from '../features/reports/ReportsCenterView';
 import { useDirection } from '../hooks/useDirection';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { usePwaInstall } from '../hooks/usePwaInstall';
@@ -44,7 +47,7 @@ export function App() {
     lockOfflineSession,
   } = useAuth();
 
-  const [selectedSection, setSelectedSection] = useState<ShellNavSectionId>('pos-terminal');
+  const [selectedSection, setSelectedSection] = useState<ShellNavSectionId>('owner-dashboard');
   const isArabic = locale === 'ar';
   const isOfflineUnlocked = status === 'offline_unlocked';
 
@@ -133,6 +136,12 @@ export function App() {
       onToggleLocale={toggleLocale}
       onSignOutOrLock={handleSignOutOrLock}
     >
+      {activeSection === 'owner-dashboard' && !isOfflineUnlocked && (
+        <OwnerDashboardView locale={locale} onNavigateSection={setSelectedSection} />
+      )}
+      {activeSection === 'reports-center' && !isOfflineUnlocked && (
+        <ReportsCenterView locale={locale} />
+      )}
       {activeSection === 'pos-terminal' && <PosTerminalView locale={locale} />}
       {activeSection === 'cash-shifts' && <CashShiftsView locale={locale} />}
       {activeSection === 'sync-center' && (
@@ -141,6 +150,9 @@ export function App() {
           pwaState={pwaState}
           onReauthenticate={handleSignOutOrLock}
         />
+      )}
+      {activeSection === 'stock-transfers' && !isOfflineUnlocked && (
+        <StockTransfersView locale={locale} />
       )}
       {activeSection === 'suppliers-purchases' && !isOfflineUnlocked && (
         <SuppliersPurchasesView locale={locale} />

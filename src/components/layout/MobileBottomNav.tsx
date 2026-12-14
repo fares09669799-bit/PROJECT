@@ -1,7 +1,10 @@
 import {
+  ArrowLeftRight,
   Boxes,
   Building2,
+  FileBarChart2,
   Flame,
+  LayoutDashboard,
   Receipt,
   RefreshCw,
   ShieldCheck,
@@ -23,9 +26,12 @@ interface MobileBottomNavProps {
 }
 
 const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
+  'owner-dashboard': LayoutDashboard,
+  'reports-center': FileBarChart2,
   'pos-terminal': ShoppingBag,
   'cash-shifts': Wallet,
   'sync-center': RefreshCw,
+  'stock-transfers': ArrowLeftRight,
   'suppliers-purchases': Truck,
   'inventory-ledgers': Boxes,
   'recipes-production': Flame,
@@ -38,9 +44,12 @@ const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
 };
 
 const SHORT_LABELS: Record<ShellNavSectionId, { ar: string; en: string }> = {
+  'owner-dashboard': { ar: 'الرئيسية', en: 'Dashboard' },
+  'reports-center': { ar: 'التقارير', en: 'Reports' },
   'pos-terminal': { ar: 'البيع', en: 'POS' },
   'cash-shifts': { ar: 'الصندوق', en: 'Cash' },
   'sync-center': { ar: 'المزامنة', en: 'Sync' },
+  'stock-transfers': { ar: 'التحويلات', en: 'Transfers' },
   'suppliers-purchases': { ar: 'المشتريات', en: 'Purchases' },
   'inventory-ledgers': { ar: 'المخزون', en: 'Stock' },
   'recipes-production': { ar: 'الإنتاج', en: 'Produce' },
@@ -63,7 +72,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={isArabic ? 'التنقل السريع' : 'Mobile Navigation'}
-      className="fixed inset-x-0 bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-1.5 py-1 backdrop-blur-xs md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex snap-x gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-1.5 py-1 backdrop-blur-xs md:hidden"
     >
       {items.map((item) => {
         const isActive = item.id === activeSection;
@@ -74,12 +83,12 @@ export function MobileBottomNav({
             key={item.id}
             type="button"
             onClick={() => onSelectSection(item.id)}
-            className={`flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-center text-[11px] font-semibold transition-colors ${
+            className={`flex min-h-11 min-w-[72px] shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1 text-center text-[11px] font-semibold transition-colors ${
               isActive ? 'bg-amber-800 text-white' : 'text-stone-600 hover:bg-stone-100'
             }`}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{isArabic ? shortLabel.ar : shortLabel.en}</span>
+            <span className="max-w-full truncate">{isArabic ? shortLabel.ar : shortLabel.en}</span>
           </button>
         );
       })}

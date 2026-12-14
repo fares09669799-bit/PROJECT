@@ -5,9 +5,12 @@ export type TextDirection = 'rtl' | 'ltr';
 export type ThemeMode = 'light' | 'system';
 
 export type ShellNavSectionId =
+  | 'owner-dashboard'
+  | 'reports-center'
   | 'pos-terminal'
   | 'cash-shifts'
   | 'sync-center'
+  | 'stock-transfers'
   | 'suppliers-purchases'
   | 'inventory-ledgers'
   | 'recipes-production'
@@ -18,7 +21,7 @@ export type ShellNavSectionId =
   | 'products-pricing'
   | 'devices-provisioning';
 
-export type ShellNavGroup = 'operations' | 'organization';
+export type ShellNavGroup = 'executive' | 'operations' | 'organization';
 
 export interface ShellNavItem {
   id: ShellNavSectionId;
