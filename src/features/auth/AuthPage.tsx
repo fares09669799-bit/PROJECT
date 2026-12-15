@@ -158,7 +158,7 @@ export function AuthPage({
               alt="BakeManager"
               width={40}
               height={40}
-              className="h-10 w-10 shrink-0 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-1.5"
+              className="h-10 w-10 shrink-0 rounded-xl shadow-[var(--bm-shadow-xs)]"
             />
             <div className="min-w-0">
               <h1 translate="no" className="text-base font-bold tracking-tight text-[var(--bm-fg)] sm:text-lg">

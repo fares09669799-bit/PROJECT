@@ -124,7 +124,7 @@ export function Sidebar({
               alt="BakeManager"
               width={36}
               height={36}
-              className="h-9 w-9 shrink-0 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-1"
+              className="h-9 w-9 shrink-0 rounded-xl shadow-[var(--bm-shadow-xs)]"
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-[var(--bm-fg)]">{organizationName}</p>
