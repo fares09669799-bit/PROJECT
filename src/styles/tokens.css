@@ -1,155 +1,170 @@
 /* ============================================================================
- * BakeManager V2.0 — Three-Layer Enterprise Design System Tokens
- * Primitive -> Semantic -> Component / Motion
- * Supports Light (Default) & Dark themes + RTL/LTR seamlessly.
+ * BakeManager — Enterprise Architectural Design System Tokens
+ * Neutral Editorial-Industrial Palette · Light & Dark · RTL & LTR
  * ============================================================================ */
 
 :root {
-  /* Layer 1: Primitive Neutrals & Khartoum Hearth Terracotta */
-  --bm-stone-50: #faf7f2;
-  --bm-stone-100: #f2ede4;
-  --bm-stone-200: #e4ddd1;
-  --bm-stone-300: #cdc3b3;
-  --bm-stone-500: #8c8176;
-  --bm-stone-600: #5c534a;
-  --bm-stone-800: #2e2722;
-  --bm-stone-900: #171310;
-  --bm-stone-950: #0e0b09;
+  /* Layer 1: Architectural Neutral Scale */
+  --bm-neutral-50: #f7f7f5;
+  --bm-neutral-100: #efefea;
+  --bm-neutral-200: #e4e4df;
+  --bm-neutral-300: #cccac2;
+  --bm-neutral-500: #737a87;
+  --bm-neutral-600: #525866;
+  --bm-neutral-800: #22262e;
+  --bm-neutral-900: #141619;
+  --bm-neutral-950: #0b0c0e;
 
-  /* Layer 2: Semantic Light Alabaster Theme Tokens */
-  --bm-bg: #faf7f2;
-  --bm-bg-subtle: #f2ede4;
+  /* Layer 2: Semantic Light Theme Tokens (60-30-10) */
+  --bm-bg: #f7f7f5;
+  --bm-bg-subtle: #efefea;
   --bm-surface: #ffffff;
   --bm-surface-elevated: #ffffff;
-  --bm-surface-subtle: #f5f0e7;
-  --bm-surface-hover: #ebe4d8;
+  --bm-surface-subtle: #f8f8f6;
+  --bm-surface-hover: #f1f1ee;
 
-  --bm-border: #e4ddd1;
-  --bm-border-subtle: #efe9df;
-  --bm-border-strong: #cdc3b3;
+  --bm-border: #e4e4df;
+  --bm-border-subtle: #efefeb;
+  --bm-border-strong: #c9c7bf;
 
-  --bm-fg: #16120f;
-  --bm-fg-muted: #5c534a;
-  --bm-fg-subtle: #786e63;
+  --bm-fg: #111315;
+  --bm-fg-muted: #525866;
+  --bm-fg-subtle: #737a87;
 
-  --bm-accent: #b8420e;
-  --bm-accent-hover: #963409;
-  --bm-accent-active: #762806;
-  --bm-accent-soft: #fef1e6;
-  --bm-accent-soft-hover: #fde1ca;
-  --bm-accent-border: #f3ba8c;
+  /* Primary High-Contrast Control Ink */
+  --bm-primary: #141619;
+  --bm-primary-hover: #262a31;
+  --bm-primary-active: #0b0c0e;
+  --bm-primary-fg: #ffffff;
+
+  /* Signature Bakery Hearth Accent (Burnished Bronze / Ochre) */
+  --bm-accent: #b45309;
+  --bm-accent-hover: #92400e;
+  --bm-accent-active: #78350f;
+  --bm-accent-soft: #fdf5ea;
+  --bm-accent-soft-hover: #fae8cf;
+  --bm-accent-border: #e8c99b;
   --bm-accent-fg: #ffffff;
-  --bm-accent-text: #963409;
+  --bm-accent-text: #92400e;
 
-  --bm-success-bg: #ecfdf5;
-  --bm-success-fg: #0d7a52;
-  --bm-success-border: #a7f3d0;
-  --bm-success-dot: #0d7a52;
+  /* Semantic Operational Feedback */
+  --bm-success-bg: #eefbf3;
+  --bm-success-fg: #15623a;
+  --bm-success-border: #bce8ce;
+  --bm-success-dot: #15803d;
 
-  --bm-warning-bg: #fdf5e1;
-  --bm-warning-fg: #9a5b08;
-  --bm-warning-border: #f5d487;
-  --bm-warning-dot: #e59a28;
+  --bm-warning-bg: #fef7ea;
+  --bm-warning-fg: #8c440a;
+  --bm-warning-border: #f1d4a4;
+  --bm-warning-dot: #b45309;
 
-  --bm-danger-bg: #fff1f3;
-  --bm-danger-fg: #c81e45;
-  --bm-danger-border: #fecdd6;
-  --bm-danger-dot: #c81e45;
+  --bm-danger-bg: #fef1f2;
+  --bm-danger-fg: #9f1239;
+  --bm-danger-border: #f8c6cf;
+  --bm-danger-dot: #be123c;
 
-  --bm-info-bg: #f0f9ff;
-  --bm-info-fg: #0369a1;
-  --bm-info-border: #bae6fd;
-  --bm-info-dot: #0284c7;
+  --bm-info-bg: #eff7fd;
+  --bm-info-fg: #0c527a;
+  --bm-info-border: #bedff6;
+  --bm-info-dot: #0369a1;
 
-  /* Data Visualization Tokens (WCAG-readable on Alabaster surfaces) */
-  --bm-chart-sales: #b8420e;
-  --bm-chart-cogs: #e59a28;
-  --bm-chart-expenses: #5c534a;
-  --bm-chart-profit: #0d7a52;
+  /* Data Visualization Palette (WCAG AA on Light) */
+  --bm-chart-sales: #141619;
+  --bm-chart-cogs: #b45309;
+  --bm-chart-expenses: #64748b;
+  --bm-chart-profit: #15803d;
   --bm-chart-bank: #0369a1;
   --bm-chart-credit: #c2410c;
-  --bm-chart-waste: #c81e45;
-  --bm-chart-production: #d97706;
+  --bm-chart-waste: #be123c;
+  --bm-chart-production: #b45309;
 
-  /* Layer 3: Elevation, Radius, Layout & Motion */
-  --bm-shadow-xs: 0 1px 2px rgba(22, 18, 15, 0.04);
-  --bm-shadow-sm: 0 1px 3px rgba(22, 18, 15, 0.06), 0 1px 2px rgba(22, 18, 15, 0.03);
-  --bm-shadow-md: 0 8px 24px -6px rgba(22, 18, 15, 0.09), 0 2px 6px rgba(22, 18, 15, 0.04);
-  --bm-shadow-lg: 0 20px 44px -12px rgba(22, 18, 15, 0.16);
+  /* Layer 3: Elevation, Radius & Motion */
+  --bm-shadow-xs: 0 1px 2px rgba(17, 19, 21, 0.04);
+  --bm-shadow-sm: 0 1px 3px rgba(17, 19, 21, 0.05), 0 1px 2px rgba(17, 19, 21, 0.03);
+  --bm-shadow-md: 0 8px 24px -8px rgba(17, 19, 21, 0.09), 0 2px 6px rgba(17, 19, 21, 0.03);
+  --bm-shadow-lg: 0 24px 48px -12px rgba(17, 19, 21, 0.16);
 
-  --bm-ring: #b8420e;
-  --bm-scrim: rgba(15, 13, 11, 0.56);
+  --bm-ring: #b45309;
+  --bm-scrim: rgba(11, 12, 14, 0.58);
 
-  --bm-radius-sm: 0.5rem;
-  --bm-radius-md: 0.75rem;
-  --bm-radius-lg: 1rem;
-  --bm-radius-xl: 1.25rem;
+  --bm-radius-sm: 0.375rem;
+  --bm-radius-md: 0.5rem;
+  --bm-radius-lg: 0.75rem;
+  --bm-radius-xl: 1rem;
 
-  --bm-duration-fast: 140ms;
-  --bm-duration-base: 200ms;
+  --bm-duration-fast: 130ms;
+  --bm-duration-base: 190ms;
   --bm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-theme="dark"] {
-  --bm-bg: #0e0b09;
-  --bm-bg-subtle: #171310;
-  --bm-surface: #171310;
-  --bm-surface-elevated: #201b17;
-  --bm-surface-subtle: #201b17;
-  --bm-surface-hover: #2a241f;
+[data-theme="dark"],
+.dark {
+  --bm-bg: #0b0c0e;
+  --bm-bg-subtle: #111317;
+  --bm-surface: #14161b;
+  --bm-surface-elevated: #1a1d24;
+  --bm-surface-subtle: #181b21;
+  --bm-surface-hover: #21252e;
 
-  --bm-border: #2e2722;
-  --bm-border-subtle: #241f1a;
-  --bm-border-strong: #4a4038;
+  --bm-border: #262a34;
+  --bm-border-subtle: #1d2028;
+  --bm-border-strong: #393f4e;
 
-  --bm-fg: #faf7f2;
-  --bm-fg-muted: #b8aea3;
-  --bm-fg-subtle: #8c8176;
+  --bm-fg: #f2f4f7;
+  --bm-fg-muted: #9ca3b2;
+  --bm-fg-subtle: #788090;
 
-  --bm-accent: #f58b2a;
-  --bm-accent-hover: #e87322;
-  --bm-accent-active: #c84e14;
-  --bm-accent-soft: rgba(245, 139, 42, 0.16);
-  --bm-accent-soft-hover: rgba(245, 139, 42, 0.25);
-  --bm-accent-border: rgba(245, 139, 42, 0.38);
-  --bm-accent-fg: #16120f;
-  --bm-accent-text: #fbbf24;
+  /* Primary High-Contrast Control Ink (Dark) */
+  --bm-primary: #f2f4f7;
+  --bm-primary-hover: #ffffff;
+  --bm-primary-active: #dce0e6;
+  --bm-primary-fg: #0b0c0e;
 
-  --bm-success-bg: rgba(13, 122, 82, 0.18);
-  --bm-success-fg: #34d399;
-  --bm-success-border: rgba(52, 211, 153, 0.32);
+  /* Signature Bakery Hearth Accent (Dark) */
+  --bm-accent: #e08e2b;
+  --bm-accent-hover: #eba147;
+  --bm-accent-active: #c97a1d;
+  --bm-accent-soft: rgba(224, 142, 43, 0.13);
+  --bm-accent-soft-hover: rgba(224, 142, 43, 0.22);
+  --bm-accent-border: rgba(224, 142, 43, 0.34);
+  --bm-accent-fg: #0b0c0e;
+  --bm-accent-text: #f3b562;
+
+  --bm-success-bg: rgba(21, 128, 61, 0.16);
+  --bm-success-fg: #6ee7b7;
+  --bm-success-border: rgba(52, 211, 153, 0.28);
   --bm-success-dot: #34d399;
 
-  --bm-warning-bg: rgba(229, 154, 40, 0.16);
-  --bm-warning-fg: #fbbf24;
-  --bm-warning-border: rgba(229, 154, 40, 0.36);
+  --bm-warning-bg: rgba(217, 119, 6, 0.16);
+  --bm-warning-fg: #fcd34d;
+  --bm-warning-border: rgba(251, 191, 36, 0.3);
   --bm-warning-dot: #fbbf24;
 
-  --bm-danger-bg: rgba(200, 30, 69, 0.18);
-  --bm-danger-fg: #fb7185;
-  --bm-danger-border: rgba(251, 113, 133, 0.36);
+  --bm-danger-bg: rgba(225, 29, 72, 0.16);
+  --bm-danger-fg: #fda4af;
+  --bm-danger-border: rgba(251, 113, 133, 0.32);
   --bm-danger-dot: #fb7185;
 
-  --bm-info-bg: rgba(56, 189, 248, 0.15);
-  --bm-info-fg: #38bdf8;
-  --bm-info-border: rgba(56, 189, 248, 0.34);
+  --bm-info-bg: rgba(2, 132, 199, 0.16);
+  --bm-info-fg: #7dd3fc;
+  --bm-info-border: rgba(56, 189, 248, 0.3);
   --bm-info-dot: #38bdf8;
 
-  /* Data Visualization Tokens (High-contrast on Espresso surfaces) */
-  --bm-chart-sales: #f58b2a;
-  --bm-chart-cogs: #fbbf24;
-  --bm-chart-expenses: #9ca3af;
+  /* Data Visualization Palette (High-Contrast on Dark) */
+  --bm-chart-sales: #f2f4f7;
+  --bm-chart-cogs: #e08e2b;
+  --bm-chart-expenses: #8b95a8;
   --bm-chart-profit: #34d399;
   --bm-chart-bank: #38bdf8;
   --bm-chart-credit: #fb923c;
   --bm-chart-waste: #fb7185;
-  --bm-chart-production: #fde047;
+  --bm-chart-production: #f3b562;
 
-  --bm-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.38);
-  --bm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
-  --bm-shadow-md: 0 10px 28px -6px rgba(0, 0, 0, 0.6);
-  --bm-shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.74);
+  --bm-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36);
+  --bm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.44);
+  --bm-shadow-md: 0 10px 28px -6px rgba(0, 0, 0, 0.58);
+  --bm-shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.72);
 
-  --bm-ring: #f58b2a;
-  --bm-scrim: rgba(0, 0, 0, 0.72);
+  --bm-ring: #e08e2b;
+  --bm-scrim: rgba(0, 0, 0, 0.74);
 }

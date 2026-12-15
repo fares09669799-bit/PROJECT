@@ -50,7 +50,8 @@ function formatTableCell(
   if (val === undefined || val === null || val === '') return '—';
   if (typeof val === 'string') return val;
   if (col.format === 'sdg') return formatSdgCurrency(val, locale);
-  if (col.format === 'integer') return Math.round(val).toLocaleString(locale === 'ar' ? 'ar-SD' : 'en-US');
+  if (col.format === 'integer')
+    return Math.round(val).toLocaleString(locale === 'ar' ? 'ar-SD' : 'en-US');
   if (col.format === 'number') {
     return val.toLocaleString(locale === 'ar' ? 'ar-SD' : 'en-US', {
       minimumFractionDigits: 0,
@@ -163,7 +164,6 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
     });
   }, [scopedDataset, selectedReportId, selectedBakeryId, effectiveBranchId, range]);
 
-  // Verify mathematically that Consolidated === Sum of Branches for P&L & All Branches Sales
   const reconciliationVerified = useMemo(() => {
     if (
       !scopedDataset ||
@@ -187,7 +187,15 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
     const consolidatedSales = Number(report.totalsRow?.totalSalesSdg ?? 0);
     const delta = Math.abs(Math.round((consolidatedSales - sumBranchSales) * 100) / 100);
     return { matched: delta === 0, delta, branchesCount: branchesForBakery.length };
-  }, [scopedDataset, report, effectiveBranchId, selectedReportId, branchesForBakery, selectedBakeryId, range]);
+  }, [
+    scopedDataset,
+    report,
+    effectiveBranchId,
+    selectedReportId,
+    branchesForBakery,
+    selectedBakeryId,
+    range,
+  ]);
 
   const handleExportExcel = () => {
     if (!report) return;
@@ -237,7 +245,6 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
             ? '15 تقريراً معتمداً · قطع يومي Africa/Khartoum · تصدير PDF وExcel'
             : 'All 15 SRS Reports · Africa/Khartoum Cutoff · RTL PDF & Excel'
         }
-        badges={<Badge tone="info">15 SRS</Badge>}
         actions={
           <>
             <Button
@@ -247,7 +254,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
               disabled={!report}
             >
               <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-              {isArabic ? 'معاينة PDF عربي (RTL)' : 'RTL PDF Preview'}
+              {isArabic ? 'معاينة PDF' : 'PDF Preview'}
             </Button>
             <Button
               variant="secondary"
@@ -256,11 +263,11 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
               disabled={!report}
             >
               <Printer aria-hidden="true" className="h-3.5 w-3.5" />
-              {isArabic ? 'طباعة / حفظ PDF' : 'Print / Save PDF'}
+              {isArabic ? 'طباعة PDF' : 'Print PDF'}
             </Button>
             <Button size="sm" onClick={handleExportExcel} disabled={!report}>
               <FileSpreadsheet aria-hidden="true" className="h-3.5 w-3.5" />
-              {isArabic ? 'تصدير Excel (.xlsx)' : 'Export Excel (.xlsx)'}
+              {isArabic ? 'تصدير Excel' : 'Export Excel'}
             </Button>
           </>
         }
@@ -283,11 +290,11 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
         </AlertBanner>
       )}
 
-      {/* Filter Bar */}
-      <Card className="p-4">
+      {/* Semantic Filter Toolbar */}
+      <div className="rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-4 shadow-[var(--bm-shadow-xs)]">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'المخبز' : 'Bakery'}
             </label>
             <select
@@ -296,7 +303,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                 setSelectedBakeryId(e.target.value);
                 setSelectedBranchId('all');
               }}
-              className="h-9 rounded-lg border border-stone-300 bg-white px-3 text-xs"
+              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 text-xs font-medium text-[var(--bm-fg)]"
             >
               <option value="all">{isArabic ? 'جميع المخابز' : 'All Bakeries'}</option>
               {(scopedDataset?.bakeries ?? []).map((bk) => (
@@ -308,15 +315,17 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'نطاق الفرع' : 'Branch Scope'}
             </label>
             <select
               value={effectiveBranchId}
               onChange={(e) => setSelectedBranchId(e.target.value)}
-              className="h-9 rounded-lg border border-stone-300 bg-white px-3 text-xs"
+              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 text-xs font-medium text-[var(--bm-fg)]"
             >
-              <option value="all">{isArabic ? 'موحد — جميع الفروع' : 'Consolidated — All Branches'}</option>
+              <option value="all">
+                {isArabic ? 'موحد — جميع الفروع' : 'Consolidated — All Branches'}
+              </option>
               {branchesForBakery.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name} ({b.code})
@@ -326,26 +335,26 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'من تاريخ (الخرطوم)' : 'From (Khartoum)'}
             </label>
             <input
               type="date"
               value={range.fromDate}
               onChange={(e) => setRange((prev) => ({ ...prev, fromDate: e.target.value }))}
-              className="h-9 rounded-lg border border-stone-300 bg-white px-2.5 text-xs tabular-nums"
+              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'إلى تاريخ (الخرطوم)' : 'To (Khartoum)'}
             </label>
             <input
               type="date"
               value={range.toDate}
               onChange={(e) => setRange((prev) => ({ ...prev, toDate: e.target.value }))}
-              className="h-9 rounded-lg border border-stone-300 bg-white px-2.5 text-xs tabular-nums"
+              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
             />
           </div>
 
@@ -362,7 +371,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                 key={k}
                 type="button"
                 onClick={() => applyDatePreset(k)}
-                className="h-9 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+                className="min-h-9 cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-2.5 text-xs font-medium text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]"
               >
                 {label}
               </button>
@@ -374,25 +383,27 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
               onClick={() => void refresh()}
               aria-label={isArabic ? 'تحديث التقارير' : 'Refresh reports'}
             >
-              <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+              />
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
 
       {/* Main Split: 15-Report Sidebar Selector + Active Report Surface */}
       <div className="grid gap-6 xl:grid-cols-12">
-        {/* Left/Start Report Selector (15 Reports) */}
         <div className="min-w-0 space-y-4 xl:col-span-4 2xl:col-span-3">
           {/* Compact Select on mobile */}
           <div className="xl:hidden">
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">
+            <label className="mb-1.5 block text-xs font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'اختر التقرير (1–15)' : 'Select Report (1–15)'}
             </label>
             <select
               value={selectedReportId}
               onChange={(e) => setSelectedReportId(e.target.value as ReportId)}
-              className="h-10 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-medium"
+              className="min-h-10 w-full rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 text-sm font-medium text-[var(--bm-fg)]"
             >
               {REPORT_CATALOG.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -403,18 +414,18 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
           </div>
 
           {/* Full Categorized List on Desktop */}
-          <Card className="hidden space-y-4 p-4 xl:block">
-            <div className="flex items-center gap-2 border-b border-stone-100 pb-2.5">
-              <FileBarChart2 className="h-4 w-4 text-amber-800" />
-              <h3 className="text-sm font-bold text-stone-900">
-                {isArabic ? 'قائمة التقارير المعتمدة (15)' : 'Certified SRS Reports (15)'}
+          <Card className="hidden space-y-4 xl:block">
+            <div className="flex items-center gap-2 border-b border-[var(--bm-border-subtle)] pb-3">
+              <FileBarChart2 aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent)]" />
+              <h3 className="font-display text-sm font-semibold text-[var(--bm-fg)]">
+                {isArabic ? 'التقارير المعتمدة (15)' : 'Certified Reports (15)'}
               </h3>
             </div>
 
             <div className="space-y-4">
               {groupedCatalog.map((group) => (
-                <div key={group.category} className="space-y-1">
-                  <p className="px-2 text-[11px] font-bold text-stone-500">
+                <div key={group.category} className="space-y-0.5">
+                  <p className="px-2 pb-1 text-[11px] font-semibold text-[var(--bm-fg-subtle)]">
                     {isArabic ? group.label.ar : group.label.en}
                   </p>
                   {group.items.map((item) => {
@@ -424,15 +435,23 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                         key={item.id}
                         type="button"
                         onClick={() => setSelectedReportId(item.id)}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-xs font-medium transition-colors ${
+                        className={`relative flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-xs transition-colors ${
                           active
-                            ? 'bg-amber-800 text-white'
-                            : 'text-stone-700 hover:bg-stone-100'
+                            ? 'bg-[var(--bm-surface-hover)] font-semibold text-[var(--bm-fg)]'
+                            : 'font-medium text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
                         }`}
                       >
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-y-1.5 start-0 w-[3px] rounded-full bg-[var(--bm-accent)]"
+                          />
+                        )}
                         <span
-                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold tabular-nums ${
-                            active ? 'bg-amber-950/50 text-amber-100' : 'bg-stone-100 text-stone-600'
+                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-semibold tabular-nums ${
+                            active
+                              ? 'bg-[var(--bm-accent-soft)] text-[var(--bm-accent-text)]'
+                              : 'bg-[var(--bm-surface-subtle)] text-[var(--bm-fg-subtle)]'
                           }`}
                         >
                           {item.number}
@@ -453,32 +472,31 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
         <div className="min-w-0 space-y-4 xl:col-span-8 2xl:col-span-9">
           {!report ? (
             <Card>
-              <p className="py-10 text-center text-sm text-stone-500">
-                {isArabic ? 'جاري تجهيز التقرير...' : 'Generating report...'}
+              <p className="py-10 text-center text-sm text-[var(--bm-fg-muted)]">
+                {isArabic ? 'جاري تجهيز التقرير…' : 'Generating report…'}
               </p>
             </Card>
           ) : (
             <Card className="space-y-5">
-              {/* Report Title & Reconciliation Pill */}
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-4">
+              {/* Report Header & Reconciliation Indicator */}
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--bm-border-subtle)] pb-4">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="warning">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--bm-fg-muted)]">
+                    <Badge tone="accent">
                       {isArabic ? `تقرير #${report.reportNumber}` : `Report #${report.reportNumber}`}
                     </Badge>
-                    <span className="text-xs font-medium text-stone-500">
-                      {report.scopeLabelAr}
-                    </span>
+                    <span>{report.scopeLabelAr}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono text-[11px]">{report.dateRangeLabel}</span>
                   </div>
-                  <h3 className="mt-1.5 text-lg font-bold text-stone-900">
+                  <h3 className="font-display mt-2 text-lg font-bold text-[var(--bm-fg)]">
                     {isArabic ? report.titleAr : report.titleEn}
                   </h3>
-                  <p className="mt-0.5 text-xs text-stone-500">{report.dateRangeLabel}</p>
                 </div>
 
                 {reconciliationVerified && (
-                  <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                  <div className="flex items-center gap-2 rounded-lg border border-[var(--bm-success-border)] bg-[var(--bm-success-bg)] px-3 py-2 text-xs font-medium text-[var(--bm-success-fg)]">
+                    <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
                     <span>
                       {isArabic
                         ? `تطابق محاسبي تام (${reconciliationVerified.branchesCount} فرع · فرق ${reconciliationVerified.delta.toFixed(2)} SDG)`
@@ -488,25 +506,22 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                 )}
               </div>
 
-              {/* Summary Metrics */}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Unified Summary Strip */}
+              <div className="grid gap-px overflow-hidden rounded-lg border border-[var(--bm-border)] bg-[var(--bm-border)] sm:grid-cols-2 lg:grid-cols-4">
                 {report.summaryMetrics.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-stone-200 bg-stone-50/70 p-3"
-                  >
-                    <p className="text-[11px] font-semibold text-stone-500">
+                  <div key={idx} className="bg-[var(--bm-surface-subtle)] p-3.5">
+                    <p className="text-[11px] font-medium text-[var(--bm-fg-muted)]">
                       {isArabic ? m.labelAr : m.labelEn}
                     </p>
                     <p
-                      className={`mt-1 text-base font-bold tabular-nums ${
+                      className={`font-display mt-1 text-base font-bold tabular-nums ${
                         m.tone === 'success'
-                          ? 'text-emerald-800'
+                          ? 'text-[var(--bm-success-fg)]'
                           : m.tone === 'danger'
-                            ? 'text-rose-700'
+                            ? 'text-[var(--bm-danger-fg)]'
                             : m.tone === 'warning'
-                              ? 'text-amber-900'
-                              : 'text-stone-900'
+                              ? 'text-[var(--bm-warning-fg)]'
+                              : 'text-[var(--bm-fg)]'
                       }`}
                     >
                       {m.value}
@@ -516,32 +531,32 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
               </div>
 
               {/* Data Table */}
-              <div className="overflow-x-auto rounded-xl border border-stone-200">
-                <table className="w-full min-w-[680px] border-collapse text-xs">
+              <div className="overflow-x-auto rounded-lg border border-[var(--bm-border)]">
+                <table className="bm-table min-w-[680px] text-xs">
                   <thead>
-                    <tr className="border-b border-stone-200 bg-stone-50 text-stone-700">
+                    <tr>
                       {report.columns.map((col) => (
                         <th
                           key={col.key}
-                          className={`whitespace-nowrap px-3 py-2.5 font-semibold ${
+                          className={
                             col.align === 'end'
                               ? 'text-end'
                               : col.align === 'center'
                                 ? 'text-center'
                                 : 'text-start'
-                          }`}
+                          }
                         >
                           {isArabic ? col.labelAr : col.labelEn}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100 bg-white">
+                  <tbody>
                     {report.rows.length === 0 ? (
                       <tr>
                         <td
                           colSpan={report.columns.length}
-                          className="px-4 py-8 text-center text-stone-500"
+                          className="px-4 py-8 text-center text-[var(--bm-fg-muted)]"
                         >
                           {isArabic
                             ? 'لا توجد قيود ضمن الفترة والنطاق المحددين.'
@@ -550,13 +565,13 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                       </tr>
                     ) : (
                       report.rows.map((row, idx) => (
-                        <tr key={idx} className="hover:bg-stone-50/70">
+                        <tr key={idx}>
                           {report.columns.map((col) => (
                             <td
                               key={col.key}
-                              className={`whitespace-nowrap px-3 py-2.5 text-stone-800 ${
+                              className={`whitespace-nowrap ${
                                 col.align === 'end'
-                                  ? 'text-end tabular-nums'
+                                  ? 'text-end font-mono tabular-nums'
                                   : col.align === 'center'
                                     ? 'text-center'
                                     : 'text-start'
@@ -571,13 +586,13 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                   </tbody>
                   {report.totalsRow && (
                     <tfoot>
-                      <tr className="border-t-2 border-amber-800/40 bg-amber-50/80 font-bold text-stone-900">
+                      <tr className="border-t border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] font-bold text-[var(--bm-fg)]">
                         {report.columns.map((col) => (
                           <td
                             key={col.key}
-                            className={`whitespace-nowrap px-3 py-2.5 ${
+                            className={`whitespace-nowrap px-3.5 py-2.5 ${
                               col.align === 'end'
-                                ? 'text-end tabular-nums'
+                                ? 'text-end font-mono tabular-nums'
                                 : col.align === 'center'
                                   ? 'text-center'
                                   : 'text-start'
@@ -593,7 +608,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
               </div>
 
               {/* Reconciliation Audit Footer */}
-              <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-950">
+              <div className="rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--bm-fg-muted)]">
                 {report.reconciliationNoteAr}
               </div>
             </Card>
@@ -609,49 +624,50 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
           aria-label={isArabic ? 'معاينة طباعة التقرير' : 'Report PDF Print Preview'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bm-scrim)] p-4 backdrop-blur-[2px] overscroll-contain"
         >
-          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] shadow-[var(--bm-shadow-lg)]">
-            <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5">
+          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] shadow-[var(--bm-shadow-lg)]">
+            <div className="flex items-center justify-between border-b border-[var(--bm-border)] px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <Printer className="h-4 w-4 text-amber-800" />
-                <h4 className="text-sm font-bold text-stone-900">
+                <Printer aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent)]" />
+                <h4 className="font-display text-sm font-semibold text-[var(--bm-fg)]">
                   {isArabic
                     ? `معاينة طباعة PDF عربي (A4 RTL) — ${report.titleAr}`
                     : `Arabic RTL PDF Preview (A4) — ${report.titleEn}`}
                 </h4>
               </div>
               <div className="flex items-center gap-2">
-                <Button onClick={handlePrintPdf} className="h-8 px-3 text-xs">
-                  <Printer className="h-3.5 w-3.5" />
+                <Button size="sm" onClick={handlePrintPdf}>
+                  <Printer aria-hidden="true" className="h-3.5 w-3.5" />
                   {isArabic ? 'طباعة / حفظ كـ PDF' : 'Print / Save PDF'}
                 </Button>
                 <Button
                   variant="ghost"
+                  size="sm"
                   onClick={() => setShowPdfPreview(false)}
-                  className="h-8 px-2"
                   aria-label={isArabic ? 'إغلاق المعاينة' : 'Close preview'}
                 >
-                  <X className="h-4 w-4" />
+                  <X aria-hidden="true" className="h-4 w-4" />
                 </Button>
               </div>
             </div>
 
-            <div className="overflow-y-auto bg-stone-100 p-6">
+            <div className="overflow-y-auto bg-[var(--bm-bg-subtle)] p-6">
+              {/* True A4 White Paper Sheet */}
               <div
                 dir={isArabic ? 'rtl' : 'ltr'}
-                className="mx-auto max-w-4xl rounded-lg border border-stone-300 bg-white p-6 shadow-xs"
+                className="mx-auto max-w-4xl rounded-md border border-neutral-300 bg-white p-6 text-neutral-900 shadow-xs"
               >
-                <div className="flex items-start justify-between border-b-2 border-amber-800 pb-4">
+                <div className="flex items-start justify-between border-b-2 border-neutral-900 pb-4">
                   <div>
-                    <p className="text-base font-bold text-amber-900">
-                      {orgName} — BakeManager V2.0
+                    <p className="font-display text-base font-bold text-neutral-950">
+                      {orgName} — BakeManager
                     </p>
-                    <p className="mt-0.5 text-sm font-bold text-stone-900">
+                    <p className="mt-0.5 text-sm font-semibold text-neutral-800">
                       {isArabic
                         ? `تقرير رقم ${report.reportNumber}: ${report.titleAr}`
                         : `Report #${report.reportNumber}: ${report.titleEn}`}
                     </p>
                   </div>
-                  <div className="text-end text-[11px] leading-relaxed text-stone-600">
+                  <div className="text-end text-[11px] leading-relaxed text-neutral-600">
                     <p>
                       <strong>{isArabic ? 'النطاق:' : 'Scope:'}</strong> {report.scopeLabelAr}
                     </p>
@@ -667,11 +683,11 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
 
                 <div className="my-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {report.summaryMetrics.map((m, idx) => (
-                    <div key={idx} className="rounded-md border border-stone-200 bg-stone-50 p-2.5">
-                      <p className="text-[10px] text-stone-500">
+                    <div key={idx} className="rounded border border-neutral-200 bg-neutral-50 p-2.5">
+                      <p className="text-[10px] text-neutral-500">
                         {isArabic ? m.labelAr : m.labelEn}
                       </p>
-                      <p className="mt-0.5 text-xs font-bold tabular-nums text-stone-900">
+                      <p className="mt-0.5 text-xs font-bold tabular-nums text-neutral-900">
                         {m.value}
                       </p>
                     </div>
@@ -681,11 +697,11 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-[11px]">
                     <thead>
-                      <tr className="bg-stone-100">
+                      <tr className="bg-neutral-100">
                         {report.columns.map((col) => (
                           <th
                             key={col.key}
-                            className={`border border-stone-300 px-2.5 py-1.5 font-bold text-stone-800 ${
+                            className={`border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-800 ${
                               col.align === 'end'
                                 ? 'text-end'
                                 : col.align === 'center'
@@ -704,7 +720,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                           {report.columns.map((col) => (
                             <td
                               key={col.key}
-                              className={`border border-stone-300 px-2.5 py-1.5 text-stone-800 ${
+                              className={`border border-neutral-300 px-2.5 py-1.5 text-neutral-800 ${
                                 col.align === 'end'
                                   ? 'text-end tabular-nums'
                                   : col.align === 'center'
@@ -720,11 +736,11 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                     </tbody>
                     {report.totalsRow && (
                       <tfoot>
-                        <tr className="bg-amber-50 font-bold">
+                        <tr className="bg-neutral-100 font-bold">
                           {report.columns.map((col) => (
                             <td
                               key={col.key}
-                              className={`border border-stone-300 px-2.5 py-1.5 text-stone-900 ${
+                              className={`border border-neutral-300 px-2.5 py-1.5 text-neutral-950 ${
                                 col.align === 'end'
                                   ? 'text-end tabular-nums'
                                   : col.align === 'center'
@@ -741,7 +757,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                   </table>
                 </div>
 
-                <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+                <p className="mt-4 rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] text-neutral-700">
                   {report.reconciliationNoteAr}
                 </p>
               </div>

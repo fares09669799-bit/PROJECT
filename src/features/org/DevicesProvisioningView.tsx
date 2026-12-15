@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -127,30 +128,24 @@ export function DevicesProvisioningView({ locale }: DevicesProvisioningViewProps
   return (
     <div className="space-y-6">
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       {offlineEnvelope && (
         <Card title={isArabic ? 'حالة تهيئة هذا الجهاز للعمل دون إنترنت' : 'Current Browser Offline Provisioning'}>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <div>
-              <p className="font-bold text-stone-900">
+              <p className="font-mono font-semibold text-[var(--bm-fg)]">
                 {offlineEnvelope.device_code} · {offlineEnvelope.branch_name}
               </p>
-              <p className="text-xs text-stone-600">
+              <p className="mt-0.5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic ? 'صلاحية الـ Offline PIN حتى:' : 'Valid until:'}{' '}
                 {formatKhartoumDateTime(offlineEnvelope.offline_expires_at, locale)}
               </p>
             </div>
-            <Badge tone="success">
+            <Badge tone="success" dot>
               {isArabic ? 'مهيأ بـ PBKDF2 + IndexedDB' : 'Provisioned'}
             </Badge>
           </div>
@@ -166,7 +161,7 @@ export function DevicesProvisioningView({ locale }: DevicesProvisioningViewProps
               : 'Registers browser fingerprint in devices and caches branch bootstrap + PBKDF2 PIN in IndexedDB.'
           }
         >
-          <form onSubmit={(e) => void handleProvision(e)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <form onSubmit={(e) => void handleProvision(e)} className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             <FieldWrapper label={isArabic ? 'الفرع المرتبط' : 'Branch'}>
               <SelectInput
                 required
@@ -187,6 +182,7 @@ export function DevicesProvisioningView({ locale }: DevicesProvisioningViewProps
                 value={deviceCode}
                 onChange={(e) => setDeviceCode(e.target.value.toUpperCase())}
                 placeholder="POS-01"
+                className="font-mono"
               />
             </FieldWrapper>
             <FieldWrapper label={isArabic ? 'اسم الجهاز' : 'Device Name'}>
@@ -219,6 +215,7 @@ export function DevicesProvisioningView({ locale }: DevicesProvisioningViewProps
                 value={offlinePin}
                 onChange={(e) => setOfflinePin(e.target.value)}
                 placeholder="1234"
+                className="font-mono"
               />
             </FieldWrapper>
             <div className="flex items-end">
@@ -236,38 +233,40 @@ export function DevicesProvisioningView({ locale }: DevicesProvisioningViewProps
         </Card>
       )}
 
-      <Card title={isArabic ? 'الأجهزة المسجلة وحالة الاتصال' : 'Registered Branch Devices'}>
+      <Card title={isArabic ? 'الأجهزة المسجلة وحالة الاتصال' : 'Registered Branch Devices'} noPadding>
         {devices.length === 0 ? (
-          <p className="text-sm text-stone-500">
+          <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
             {isArabic ? 'لا توجد أجهزة مهيأة بعد.' : 'No devices provisioned yet.'}
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-[var(--bm-border-subtle)]">
             {devices.map((dev) => (
               <div
                 key={dev.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/30 p-3.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors hover:bg-[var(--bm-surface-subtle)]"
               >
                 <div>
-                  <p className="font-bold text-stone-900">
+                  <p className="font-semibold text-[var(--bm-fg)]">
                     {dev.device_name}{' '}
-                    <span className="font-mono text-xs text-stone-500">({dev.device_code})</span>
+                    <span className="font-mono text-xs font-normal text-[var(--bm-fg-subtle)]">
+                      ({dev.device_code})
+                    </span>
                   </p>
-                  <p className="text-xs text-stone-600">
+                  <p className="mt-0.5 text-xs text-[var(--bm-fg-muted)]">
                     {branchName(dev.branch_id)} · {dev.platform} ·{' '}
                     {isArabic ? 'آخر نبضة:' : 'Last seen:'}{' '}
                     {dev.last_seen_at ? formatKhartoumDateTime(dev.last_seen_at, locale) : '—'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={dev.is_active ? 'success' : 'danger'}>
+                  <Badge tone={dev.is_active ? 'success' : 'danger'} dot>
                     {dev.is_active ? (isArabic ? 'نشط' : 'Active') : isArabic ? 'معطل' : 'Disabled'}
                   </Badge>
-                  <Button variant="secondary" onClick={() => void handlePing(dev)}>
+                  <Button variant="secondary" size="sm" onClick={() => void handlePing(dev)}>
                     {isArabic ? 'فحص النبضة' : 'Heartbeat'}
                   </Button>
                   {canProvision && (
-                    <Button variant="ghost" onClick={() => void handleToggle(dev)}>
+                    <Button variant="ghost" size="sm" onClick={() => void handleToggle(dev)}>
                       {dev.is_active
                         ? isArabic
                           ? 'تعطيل'

@@ -1,11 +1,15 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --color-bakery-primary: #9a440d;
-  --color-bakery-surface: #f7f5f0;
+  --font-display: "Readex Pro", "IBM Plex Sans Arabic", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-bakery-primary: #141619;
+  --color-bakery-accent: #b45309;
+  --color-bakery-surface: #f7f7f5;
 }
 
 @layer base {
@@ -14,6 +18,7 @@
     background-color: var(--bm-bg);
     color: var(--bm-fg);
     -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -22,8 +27,16 @@
     overflow-x: clip;
     background-color: var(--bm-bg);
     color: var(--bm-fg);
-    transition: background-color var(--bm-duration-base) var(--bm-ease-out),
+    transition:
+      background-color var(--bm-duration-base) var(--bm-ease-out),
       color var(--bm-duration-base) var(--bm-ease-out);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
 
   button,
@@ -43,15 +56,21 @@
     outline-offset: 2px;
   }
 
-  /* Native select dark mode readability on Windows */
+  /* Native select dark mode readability on Windows/Linux */
   [data-theme="dark"] select,
-  [data-theme="dark"] option {
+  [data-theme="dark"] option,
+  .dark select,
+  .dark option {
     background-color: var(--bm-surface);
     color: var(--bm-fg);
   }
 }
 
-/* Tabular numeral enforcement for all financial & inventory metrics */
+/* Display typography & tabular numerals */
+.font-display {
+  font-family: var(--font-display);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -60,10 +79,49 @@
   text-wrap: balance;
 }
 
+/* Enterprise Data Table System */
+.bm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.bm-table thead {
+  background-color: var(--bm-surface-subtle);
+  border-bottom: 1px solid var(--bm-border);
+}
+
+.bm-table th {
+  padding: 0.625rem 0.875rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--bm-fg-muted);
+  white-space: nowrap;
+}
+
+.bm-table td {
+  padding: 0.6875rem 0.875rem;
+  color: var(--bm-fg);
+  vertical-align: middle;
+}
+
+.bm-table tbody tr {
+  border-bottom: 1px solid var(--bm-border-subtle);
+  transition: background-color var(--bm-duration-fast) var(--bm-ease-out);
+}
+
+.bm-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.bm-table tbody tr:hover {
+  background-color: var(--bm-surface-subtle);
+}
+
 /* Subtle enterprise scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -85,110 +143,6 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* ============================================================================
- * Dark-mode semantic surface compatibility for existing feature screens
- * Ensures every legacy utility surface maintains >= 4.5:1 contrast in dark mode
- * ============================================================================ */
-[data-theme="dark"] .bg-white {
-  background-color: var(--bm-surface) !important;
-}
-
-[data-theme="dark"] .bg-white\/95 {
-  background-color: rgba(23, 21, 18, 0.94) !important;
-}
-
-[data-theme="dark"] .bg-stone-50,
-[data-theme="dark"] .bg-stone-50\/60,
-[data-theme="dark"] .bg-\[\#faf8f5\] {
-  background-color: var(--bm-surface-subtle) !important;
-}
-
-[data-theme="dark"] .bg-stone-100 {
-  background-color: var(--bm-surface-hover) !important;
-}
-
-[data-theme="dark"] .bg-amber-50,
-[data-theme="dark"] .bg-amber-50\/40,
-[data-theme="dark"] .bg-amber-50\/50,
-[data-theme="dark"] .bg-amber-50\/60,
-[data-theme="dark"] .bg-amber-50\/70 {
-  background-color: var(--bm-accent-soft) !important;
-}
-
-[data-theme="dark"] .bg-emerald-50,
-[data-theme="dark"] .bg-emerald-50\/60,
-[data-theme="dark"] .bg-emerald-50\/70 {
-  background-color: var(--bm-success-bg) !important;
-}
-
-[data-theme="dark"] .bg-rose-50,
-[data-theme="dark"] .bg-rose-50\/60,
-[data-theme="dark"] .bg-rose-50\/70 {
-  background-color: var(--bm-danger-bg) !important;
-}
-
-[data-theme="dark"] .bg-sky-50 {
-  background-color: var(--bm-info-bg) !important;
-}
-
-[data-theme="dark"] .border-stone-100,
-[data-theme="dark"] .border-stone-200,
-[data-theme="dark"] .divide-stone-100 > :not(:last-child),
-[data-theme="dark"] .divide-stone-200 > :not(:last-child) {
-  border-color: var(--bm-border) !important;
-}
-
-[data-theme="dark"] .border-amber-200,
-[data-theme="dark"] .border-amber-300,
-[data-theme="dark"] .border-amber-300\/80 {
-  border-color: var(--bm-accent-border) !important;
-}
-
-[data-theme="dark"] .border-emerald-200 {
-  border-color: var(--bm-success-border) !important;
-}
-
-[data-theme="dark"] .border-rose-200,
-[data-theme="dark"] .border-rose-300 {
-  border-color: var(--bm-danger-border) !important;
-}
-
-[data-theme="dark"] .text-stone-950,
-[data-theme="dark"] .text-stone-900,
-[data-theme="dark"] .text-stone-800 {
-  color: var(--bm-fg) !important;
-}
-
-[data-theme="dark"] .text-stone-700,
-[data-theme="dark"] .text-stone-600 {
-  color: var(--bm-fg-muted) !important;
-}
-
-[data-theme="dark"] .text-stone-500,
-[data-theme="dark"] .text-stone-400 {
-  color: var(--bm-fg-subtle) !important;
-}
-
-[data-theme="dark"] .text-amber-950,
-[data-theme="dark"] .text-amber-900,
-[data-theme="dark"] .text-amber-800 {
-  color: var(--bm-accent-text) !important;
-}
-
-[data-theme="dark"] .text-emerald-950,
-[data-theme="dark"] .text-emerald-900,
-[data-theme="dark"] .text-emerald-800,
-[data-theme="dark"] .text-emerald-700 {
-  color: var(--bm-success-fg) !important;
-}
-
-[data-theme="dark"] .text-rose-950,
-[data-theme="dark"] .text-rose-900,
-[data-theme="dark"] .text-rose-800,
-[data-theme="dark"] .text-rose-700 {
-  color: var(--bm-danger-fg) !important;
 }
 
 /* Thermal Receipt RTL Print Rules (58mm / 80mm) */

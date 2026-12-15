@@ -13,7 +13,7 @@ import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { FieldWrapper } from '../../components/ui/Field';
+import { FieldWrapper, SelectInput, TextInput } from '../../components/ui/Field';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { computeTransferDiscrepancy } from '../../domain/reportingEngine';
 import { useAuth } from '../../services/auth/useAuth';
@@ -373,7 +373,7 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
             ? 'استقلالية الفروع والمخزون قيد النقل (In-Transit) ومعالجة الفروقات'
             : 'Isolated Branches, In-Transit Stock & Discrepancy Resolution'
         }
-        badges={<Badge tone="warning">In-Transit</Badge>}
+        badges={<Badge tone="warning" dot>In-Transit</Badge>}
         actions={
           <Button variant="secondary" size="sm" onClick={() => void refresh()}>
             <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -395,7 +395,7 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
         }
       >
         {branches.length < 2 ? (
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-[var(--bm-fg-muted)]">
             {isArabic
               ? 'يلزم وجود فرعين على الأقل داخل المؤسسة لتنفيذ التحويلات المخزنية.'
               : 'At least two branches are required to execute inter-branch transfers.'}
@@ -404,24 +404,22 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
           <form onSubmit={(e) => void handleCreateTransfer(e)} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-3">
               <FieldWrapper label={isArabic ? 'الفرع المصدر (المُرسِل)' : 'Source Branch'}>
-                <select
+                <SelectInput
                   value={effectiveSourceId}
                   onChange={(e) => setSourceBranchId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm"
                 >
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name} ({b.code})
                     </option>
                   ))}
-                </select>
+                </SelectInput>
               </FieldWrapper>
 
               <FieldWrapper label={isArabic ? 'الفرع المستلم (الوجهة)' : 'Destination Branch'}>
-                <select
+                <SelectInput
                   value={effectiveDestId}
                   onChange={(e) => setDestBranchId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm"
                 >
                   {branches
                     .filter((b) => b.id !== effectiveSourceId)
@@ -430,16 +428,15 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                         {b.name} ({b.code})
                       </option>
                     ))}
-                </select>
+                </SelectInput>
               </FieldWrapper>
 
               <FieldWrapper label={isArabic ? 'ملاحظات التحويل' : 'Transfer Notes'}>
-                <input
+                <TextInput
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={isArabic ? 'مثال: إمداد دقيق للوردية المسائية' : 'e.g. Evening shift flour supply'}
-                  className="h-10 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm"
                 />
               </FieldWrapper>
             </div>
@@ -447,10 +444,10 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
             {/* Material Lines */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-stone-700">
+                <span className="text-xs font-semibold text-[var(--bm-fg-muted)]">
                   {isArabic ? 'الأصناف المطلوب تحويلها' : 'Materials to Transfer'}
                 </span>
-                <Button variant="ghost" onClick={handleAddLine} className="h-7 px-2.5 text-xs">
+                <Button type="button" variant="secondary" size="sm" onClick={handleAddLine}>
                   <Plus className="h-3.5 w-3.5" />
                   {isArabic ? 'إضافة صنف' : 'Add Item'}
                 </Button>
@@ -462,19 +459,19 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                 return (
                   <div
                     key={idx}
-                    className="grid gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3 md:grid-cols-12 md:items-end"
+                    className="grid gap-3 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 md:grid-cols-12 md:items-end"
                   >
                     <div className="md:col-span-4">
-                      <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
                         {isArabic ? 'المادة الخام' : 'Raw Material'}{' '}
                         {availBal && (
-                          <span className="font-normal text-amber-800">
+                          <span className="font-mono font-medium text-[var(--bm-accent-text)]">
                             ({isArabic ? 'متاح:' : 'Avail:'} {availBal.current_qty}{' '}
                             {mat?.base_unit ?? ''})
                           </span>
                         )}
                       </label>
-                      <select
+                      <SelectInput
                         value={line.rawMaterialId}
                         onChange={(e) => {
                           const nextMat = materialMap.get(e.target.value);
@@ -493,21 +490,21 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                             ),
                           );
                         }}
-                        className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2.5 text-xs"
+                        className="min-h-9 py-1.5 text-xs"
                       >
                         {rawMaterials.map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.name} ({m.base_unit})
                           </option>
                         ))}
-                      </select>
+                      </SelectInput>
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
                         {isArabic ? 'الوحدة' : 'Unit'}
                       </label>
-                      <select
+                      <SelectInput
                         value={line.unit}
                         onChange={(e) => {
                           const nextUnit = e.target.value as InputMaterialUnit;
@@ -524,7 +521,7 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                             ),
                           );
                         }}
-                        className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2.5 text-xs"
+                        className="min-h-9 py-1.5 text-xs"
                       >
                         <option value="sack">{isArabic ? 'جوال (sack)' : 'Sack'}</option>
                         <option value="kg">{isArabic ? 'كجم (kg)' : 'kg'}</option>
@@ -532,14 +529,14 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                         <option value="liter">{isArabic ? 'لتر (liter)' : 'liter'}</option>
                         <option value="ml">{isArabic ? 'مل (ml)' : 'ml'}</option>
                         <option value="piece">{isArabic ? 'قطعة (piece)' : 'piece'}</option>
-                      </select>
+                      </SelectInput>
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
                         {isArabic ? 'الكمية' : 'Qty'}
                       </label>
-                      <input
+                      <TextInput
                         type="number"
                         step="0.001"
                         min="0.001"
@@ -551,12 +548,12 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                             ),
                           )
                         }
-                        className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2.5 text-xs tabular-nums"
+                        className="min-h-9 py-1.5 font-mono text-xs tabular-nums"
                       />
                     </div>
 
                     <div className="md:col-span-3">
-                      <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
                         {line.unit === 'sack'
                           ? isArabic
                             ? 'الوزن الفعلي الإجمالي (كجم) *'
@@ -565,7 +562,7 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                             ? 'الوزن (للوحدة جوال فقط)'
                             : 'Weight (sacks only)'}
                       </label>
-                      <input
+                      <TextInput
                         type="number"
                         step="0.1"
                         min="0.1"
@@ -579,20 +576,21 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                           )
                         }
                         placeholder={line.unit === 'sack' ? '49' : '—'}
-                        className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2.5 text-xs tabular-nums disabled:bg-stone-100"
+                        className="min-h-9 py-1.5 font-mono text-xs tabular-nums"
                       />
                     </div>
 
                     <div className="flex justify-end md:col-span-1">
                       {lines.length > 1 && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
-                          className="rounded-lg p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-700"
                           aria-label={isArabic ? 'حذف السطر' : 'Remove line'}
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                          <Trash2 className="h-4 w-4 text-[var(--bm-danger-fg)]" />
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -611,7 +609,7 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
       </Card>
 
       {/* Filter Bar & Transfers Ledger */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         {(
           [
             ['all', isArabic ? `الكل (${transfers.length})` : `All (${transfers.length})`],
@@ -645,10 +643,10 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
             key={key}
             type="button"
             onClick={() => setStatusFilter(key)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
               statusFilter === key
-                ? 'border-amber-800 bg-amber-800 text-white'
-                : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                ? 'border-[var(--bm-primary)] bg-[var(--bm-primary)] text-[var(--bm-primary-fg)]'
+                : 'border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
             }`}
           >
             {label}
@@ -660,7 +658,7 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
       <div className="space-y-4">
         {filteredTransfers.length === 0 ? (
           <Card>
-            <p className="py-8 text-center text-sm text-stone-500">
+            <p className="py-6 text-center text-xs text-[var(--bm-fg-muted)]">
               {isArabic ? 'لا توجد تحويلات ضمن هذا التصنيف.' : 'No transfers in this filter.'}
             </p>
           </Card>
@@ -674,19 +672,21 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
             const isReceivingThis = receivingTransferId === trf.id;
 
             return (
-              <Card key={trf.id} className="space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-3">
+              <Card key={trf.id} noPadding>
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--bm-border-subtle)] px-5 py-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-bold text-stone-900">
+                      <span className="font-mono text-sm font-bold text-[var(--bm-fg)]">
                         {trf.transfer_number}
                       </span>
-                      <Badge tone={badge.tone}>{isArabic ? badge.ar : badge.en}</Badge>
+                      <Badge tone={badge.tone} dot>
+                        {isArabic ? badge.ar : badge.en}
+                      </Badge>
                     </div>
-                    <p className="mt-1 text-xs font-medium text-stone-700">
+                    <p className="mt-1 text-xs font-semibold text-[var(--bm-fg)]">
                       {trf.source_branch_name} ← {trf.destination_branch_name}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-stone-500">
+                    <p className="mt-0.5 text-[11px] text-[var(--bm-fg-subtle)]">
                       {isArabic ? 'تاريخ الإنشاء:' : 'Created:'}{' '}
                       {formatKhartoumDateTime(trf.created_at, locale)}
                       {trf.dispatched_at && (
@@ -704,15 +704,17 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                         </>
                       )}
                     </p>
-                    {trf.notes && <p className="mt-1 text-xs text-stone-600">{trf.notes}</p>}
+                    {trf.notes && (
+                      <p className="mt-1 text-xs text-[var(--bm-fg-muted)]">{trf.notes}</p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     {(trf.status === 'draft' || trf.status === 'approved') && (
                       <Button
+                        size="sm"
                         disabled={submitting}
                         onClick={() => void handleDispatch(trf)}
-                        className="h-9 px-3 text-xs"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {isArabic ? 'صرف وشحن (In-Transit)' : 'Dispatch (In-Transit)'}
@@ -721,9 +723,10 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
 
                     {trf.status === 'in_transit' && !isReceivingThis && (
                       <Button
+                        size="sm"
+                        variant="accent"
                         disabled={submitting}
                         onClick={() => openReceivePanel(trf)}
-                        className="h-9 px-3 text-xs"
                       >
                         <PackageCheck className="h-3.5 w-3.5" />
                         {isArabic ? 'تسجيل الاستلام الفعلي' : 'Receive Shipment'}
@@ -734,30 +737,22 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
 
                 {/* Transfer Items Table */}
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] border-collapse text-xs">
+                  <table className="bm-table min-w-[640px] text-xs">
                     <thead>
-                      <tr className="border-b border-stone-200 bg-stone-50 text-stone-600">
-                        <th className="px-3 py-2 text-start font-semibold">
-                          {isArabic ? 'المادة' : 'Material'}
-                        </th>
-                        <th className="px-3 py-2 text-end font-semibold">
-                          {isArabic ? 'المطلوب' : 'Requested'}
-                        </th>
-                        <th className="px-3 py-2 text-end font-semibold">
+                      <tr>
+                        <th className="text-start">{isArabic ? 'المادة' : 'Material'}</th>
+                        <th className="text-end">{isArabic ? 'المطلوب' : 'Requested'}</th>
+                        <th className="text-end">
                           {isArabic ? 'المرسل (بالأساس)' : 'Dispatched (Base)'}
                         </th>
-                        <th className="px-3 py-2 text-end font-semibold">
+                        <th className="text-end">
                           {isArabic ? 'المستلم (بالأساس)' : 'Received (Base)'}
                         </th>
-                        <th className="px-3 py-2 text-end font-semibold">
-                          {isArabic ? 'قيمة الشحنة' : 'Value (SDG)'}
-                        </th>
-                        <th className="px-3 py-2 text-start font-semibold">
-                          {isArabic ? 'حالة الفروقات' : 'Discrepancy'}
-                        </th>
+                        <th className="text-end">{isArabic ? 'قيمة الشحنة' : 'Value (SDG)'}</th>
+                        <th className="text-start">{isArabic ? 'حالة الفروقات' : 'Discrepancy'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100">
+                    <tbody>
                       {trf.items.map((item) => {
                         const mat = materialMap.get(item.raw_material_id);
                         const dBadge = DISCREPANCY_BADGE_MAP[item.discrepancy_status] ?? {
@@ -773,49 +768,49 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
 
                         return (
                           <tr key={item.id}>
-                            <td className="px-3 py-2 font-semibold text-stone-900">
+                            <td className="font-semibold text-[var(--bm-fg)]">
                               {mat?.name ?? item.raw_material_id}
                               {item.unit === 'sack' && item.actual_weight_kg && (
-                                <span className="ms-1 text-[11px] font-normal text-stone-500">
+                                <span className="ms-1 font-mono text-[11px] font-normal text-[var(--bm-fg-muted)]">
                                   ({item.actual_weight_kg} kg)
                                 </span>
                               )}
                             </td>
-                            <td className="px-3 py-2 text-end tabular-nums">
+                            <td className="text-end font-mono tabular-nums text-[var(--bm-fg-muted)]">
                               {item.requested_qty} {item.unit}
                             </td>
-                            <td className="px-3 py-2 text-end tabular-nums">
+                            <td className="text-end font-mono tabular-nums text-[var(--bm-fg)]">
                               {item.dispatched_qty > 0
                                 ? `${item.dispatched_qty} ${item.unit} (${item.base_dispatched_qty} ${mat?.base_unit ?? ''})`
                                 : '—'}
                             </td>
-                            <td className="px-3 py-2 text-end tabular-nums">
+                            <td className="text-end font-mono tabular-nums text-[var(--bm-fg)]">
                               {trf.status === 'received' || trf.status === 'partially_received'
                                 ? `${item.received_qty} ${item.unit} (${item.base_received_qty} ${mat?.base_unit ?? ''})`
                                 : '—'}
                             </td>
-                            <td className="px-3 py-2 text-end tabular-nums font-medium">
+                            <td className="text-end font-mono font-medium tabular-nums text-[var(--bm-fg)]">
                               {item.base_dispatched_qty > 0
                                 ? formatSdgCurrency(item.base_dispatched_qty * item.unit_cost, locale)
                                 : '—'}
                             </td>
-                            <td className="px-3 py-2">
-                              <div className="space-y-1">
+                            <td>
+                              <div className="space-y-1.5">
                                 <Badge tone={dBadge.tone}>{isArabic ? dBadge.ar : dBadge.en}</Badge>
                                 {item.discrepancy_reason && (
-                                  <p className="text-[11px] text-rose-700">
+                                  <p className="text-[11px] text-[var(--bm-danger-fg)]">
                                     {item.discrepancy_reason}
                                   </p>
                                 )}
                                 {item.discrepancy_status === 'pending_approval' && (
-                                  <div className="mt-2 space-y-2 rounded-lg border border-rose-200 bg-rose-50/70 p-2">
-                                    <p className="text-[11px] font-bold text-rose-900">
+                                  <div className="mt-2 space-y-2 rounded-lg border border-[var(--bm-danger-border)] bg-[var(--bm-danger-bg)] p-2.5">
+                                    <p className="text-[11px] font-semibold text-[var(--bm-danger-fg)]">
                                       <AlertTriangle className="me-1 inline h-3.5 w-3.5" />
                                       {isArabic
                                         ? `عجز ${missingBase} ${mat?.base_unit ?? ''} بقيمة ${formatSdgCurrency(lossVal, locale)}`
                                         : `Shortage ${missingBase} ${mat?.base_unit ?? ''} (${formatSdgCurrency(lossVal, locale)})`}
                                     </p>
-                                    <input
+                                    <TextInput
                                       type="text"
                                       value={resolutionNotes[item.id] ?? ''}
                                       onChange={(e) =>
@@ -827,15 +822,15 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                                       placeholder={
                                         isArabic ? 'ملاحظة قرار التسوية...' : 'Resolution notes...'
                                       }
-                                      className="h-8 w-full rounded-md border border-stone-300 bg-white px-2 text-[11px]"
+                                      className="min-h-8 py-1 text-[11px]"
                                     />
                                     <div className="flex flex-wrap gap-1.5">
                                       <Button
+                                        size="sm"
                                         disabled={submitting}
                                         onClick={() =>
                                           void handleResolveDiscrepancy(item.id, 'resolved_loss')
                                         }
-                                        className="h-7 px-2.5 text-[11px]"
                                       >
                                         {isArabic
                                           ? 'اعتماد كفاقد نقل (transfer_loss)'
@@ -843,11 +838,11 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                                       </Button>
                                       <Button
                                         variant="secondary"
+                                        size="sm"
                                         disabled={submitting}
                                         onClick={() =>
                                           void handleResolveDiscrepancy(item.id, 'resolved_returned')
                                         }
-                                        className="h-7 px-2.5 text-[11px]"
                                       >
                                         {isArabic ? 'إرجاع للمصدر' : 'Return to Source'}
                                       </Button>
@@ -865,17 +860,17 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
 
                 {/* Inline Receive Panel for In-Transit Transfers */}
                 {isReceivingThis && (
-                  <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50/60 p-4">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-bold text-amber-950">
+                  <div className="space-y-3 border-t border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-display text-sm font-semibold text-[var(--bm-accent-text)]">
                         {isArabic
                           ? `تأكيد الاستلام الفعلي في ${trf.destination_branch_name}`
                           : `Confirm Physical Receipt at ${trf.destination_branch_name}`}
                       </p>
                       <Button
                         variant="ghost"
+                        size="sm"
                         onClick={() => setReceivingTransferId(null)}
-                        className="h-7 px-2 text-xs"
                       >
                         {isArabic ? 'إلغاء' : 'Cancel'}
                       </Button>
@@ -911,23 +906,23 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                       return (
                         <div
                           key={item.id}
-                          className="grid gap-3 rounded-lg border border-amber-200 bg-white p-3 md:grid-cols-12"
+                          className="grid gap-3 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] p-3.5 md:grid-cols-12"
                         >
                           <div className="md:col-span-3">
-                            <p className="text-xs font-bold text-stone-900">
+                            <p className="text-xs font-semibold text-[var(--bm-fg)]">
                               {mat?.name ?? item.raw_material_id}
                             </p>
-                            <p className="text-[11px] text-stone-500">
+                            <p className="mt-0.5 font-mono text-[11px] text-[var(--bm-fg-muted)]">
                               {isArabic ? 'المرسل:' : 'Dispatched:'} {item.dispatched_qty}{' '}
                               {item.unit} ({item.base_dispatched_qty} {mat?.base_unit ?? ''})
                             </p>
                           </div>
 
                           <div className="md:col-span-2">
-                            <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+                            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
                               {isArabic ? `المستلم (${item.unit})` : `Received (${item.unit})`}
                             </label>
-                            <input
+                            <TextInput
                               type="number"
                               step="0.001"
                               min="0"
@@ -942,16 +937,16 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                                   },
                                 }))
                               }
-                              className="h-9 w-full rounded-lg border border-stone-300 px-2.5 text-xs tabular-nums"
+                              className="min-h-9 py-1.5 font-mono text-xs tabular-nums"
                             />
                           </div>
 
                           {item.unit === 'sack' && (
                             <div className="md:col-span-3">
-                              <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+                              <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
                                 {isArabic ? 'الوزن الفعلي المستلم (كجم)' : 'Actual Weight Received (kg)'}
                               </label>
-                              <input
+                              <TextInput
                                 type="number"
                                 step="0.1"
                                 min="0"
@@ -966,16 +961,16 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                                     },
                                   }))
                                 }
-                                className="h-9 w-full rounded-lg border border-stone-300 px-2.5 text-xs tabular-nums"
+                                className="min-h-9 py-1.5 font-mono text-xs tabular-nums"
                               />
                             </div>
                           )}
 
                           <div className={item.unit === 'sack' ? 'md:col-span-4' : 'md:col-span-7'}>
-                            <label className="mb-1 block text-[11px] font-semibold text-stone-600">
+                            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
                               {isArabic ? 'سبب الفرق (إلزامي عند العجز)' : 'Discrepancy Reason (if short)'}
                             </label>
-                            <input
+                            <TextInput
                               type="text"
                               value={entry.reason}
                               onChange={(e) =>
@@ -990,10 +985,10 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
                               placeholder={
                                 isArabic ? 'مثال: تمزق جوال أثناء الشحن' : 'e.g. Torn sack in transit'
                               }
-                              className="h-9 w-full rounded-lg border border-stone-300 px-2.5 text-xs"
+                              className="min-h-9 py-1.5 text-xs"
                             />
                             {discPreview?.hasDiscrepancy && (
-                              <p className="mt-1 text-[11px] font-semibold text-rose-700">
+                              <p className="mt-1 text-[11px] font-semibold text-[var(--bm-danger-fg)]">
                                 {isArabic
                                   ? `عجز متوقع: ${discPreview.discrepancyBaseQty} ${mat?.base_unit ?? ''} (${formatSdgCurrency(discPreview.lossValueSdg, locale)}) — سيُرفع لاعتماد الفروقات`
                                   : `Shortage: ${discPreview.discrepancyBaseQty} (${formatSdgCurrency(discPreview.lossValueSdg, locale)})`}
@@ -1006,9 +1001,9 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
 
                     <div className="flex justify-end gap-2">
                       <Button
+                        size="sm"
                         disabled={submitting}
                         onClick={() => void handleConfirmReceive(trf)}
-                        className="h-9 px-4 text-xs"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         {isArabic ? 'اعتماد الاستلام وتحديث المخزون' : 'Confirm Receipt & Update Stock'}

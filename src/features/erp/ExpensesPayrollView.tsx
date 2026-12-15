@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { BarChart3, Plus, Receipt, RotateCcw, Users } from 'lucide-react';
+import { BarChart3, Plus, Receipt, RotateCcw, TrendingUp, Users, Wallet } from 'lucide-react';
 import { BranchSelector } from '../../components/erp/BranchSelector';
+import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { FieldWrapper, TextInput } from '../../components/ui/Field';
+import { FieldWrapper, SelectInput, TextInput } from '../../components/ui/Field';
+import { KpiCard } from '../../components/ui/KpiCard';
 import { computeBranchPnlSummary } from '../../domain/erpMath';
 import { useAuth } from '../../services/auth/useAuth';
 import {
@@ -304,12 +307,14 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
         selectedBranchId={activeBranchId}
         onSelectBranch={setSelectedBranchId}
         rightSlot={
-          <div className="flex items-center gap-1 rounded-lg bg-stone-100 p-1 text-xs font-semibold">
+          <div className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 text-xs font-medium">
             <button
               type="button"
               onClick={() => setTab('pnl')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
-                tab === 'pnl' ? 'bg-amber-800 text-white' : 'text-stone-700 hover:bg-white'
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
+                tab === 'pnl'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
@@ -318,8 +323,10 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
             <button
               type="button"
               onClick={() => setTab('expenses')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
-                tab === 'expenses' ? 'bg-amber-800 text-white' : 'text-stone-700 hover:bg-white'
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
+                tab === 'expenses'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
               <Receipt className="h-3.5 w-3.5" />
@@ -328,8 +335,10 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
             <button
               type="button"
               onClick={() => setTab('payroll')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
-                tab === 'payroll' ? 'bg-amber-800 text-white' : 'text-stone-700 hover:bg-white'
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
+                tab === 'payroll'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -340,56 +349,39 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
       />
 
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       {tab === 'pnl' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <p className="text-xs font-medium text-stone-500">
-                {isArabic ? 'إجمالي المبيعات (الإيرادات)' : 'Total Sales Revenue'}
-              </p>
-              <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">
-                {formatSdg(pnl.totalSalesSdg)}
-              </p>
-            </Card>
-            <Card>
-              <p className="text-xs font-medium text-stone-500">
-                {isArabic ? 'تكلفة البضاعة المباعة (COGS)' : 'Cost of Goods Sold'}
-              </p>
-              <p className="mt-1.5 text-xl font-bold text-stone-800 tabular-nums">
-                {formatSdg(pnl.cogsSdg)}
-              </p>
-            </Card>
-            <Card>
-              <p className="text-xs font-medium text-stone-500">
-                {isArabic ? 'إجمالي الربح (Gross Profit)' : 'Gross Profit'}
-              </p>
-              <p className="mt-1.5 text-xl font-bold text-emerald-700 tabular-nums">
-                {formatSdg(pnl.grossProfitSdg)}
-              </p>
-            </Card>
-            <Card>
-              <p className="text-xs font-medium text-stone-500">
-                {isArabic ? 'صافي الربح (Net Profit)' : 'Net Profit'}
-              </p>
-              <p
-                className={`mt-1.5 text-xl font-bold tabular-nums ${
-                  pnl.netProfitSdg >= 0 ? 'text-amber-900' : 'text-rose-700'
-                }`}
-              >
-                {formatSdg(pnl.netProfitSdg)}
-              </p>
-            </Card>
+            <KpiCard
+              label={isArabic ? 'إجمالي المبيعات (الإيرادات)' : 'Total Sales Revenue'}
+              value={formatSdg(pnl.totalSalesSdg)}
+              icon={<Wallet className="h-4 w-4" />}
+              tone="neutral"
+            />
+            <KpiCard
+              label={isArabic ? 'تكلفة البضاعة المباعة (COGS)' : 'Cost of Goods Sold'}
+              value={formatSdg(pnl.cogsSdg)}
+              icon={<Receipt className="h-4 w-4" />}
+              tone="neutral"
+            />
+            <KpiCard
+              label={isArabic ? 'إجمالي الربح (Gross Profit)' : 'Gross Profit'}
+              value={formatSdg(pnl.grossProfitSdg)}
+              icon={<TrendingUp className="h-4 w-4" />}
+              tone="success"
+            />
+            <KpiCard
+              label={isArabic ? 'صافي الربح (Net Profit)' : 'Net Profit'}
+              value={formatSdg(pnl.netProfitSdg)}
+              icon={<BarChart3 className="h-4 w-4" />}
+              tone={pnl.netProfitSdg >= 0 ? 'accent' : 'danger'}
+              highlight
+            />
           </div>
 
           <Card
@@ -400,40 +392,80 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
                 : 'Strictly separates revenue, COGS, operating expenses, wages (counted once via 1:1 link), and stale waste.'
             }
           >
-            <div className="divide-y divide-stone-100 text-sm tabular-nums">
-              <div className="flex items-center justify-between py-2.5">
-                <span className="font-semibold text-stone-900">{isArabic ? '1. إجمالي المبيعات المعتمدة' : '1. Total Valid Sales'}</span>
-                <strong className="text-stone-900">{formatSdg(pnl.totalSalesSdg)}</strong>
+            <div className="divide-y divide-[var(--bm-border-subtle)] text-sm tabular-nums">
+              <div className="flex items-center justify-between py-3">
+                <span className="font-semibold text-[var(--bm-fg)]">
+                  {isArabic ? '1. إجمالي المبيعات المعتمدة' : '1. Total Valid Sales'}
+                </span>
+                <strong className="font-mono text-[var(--bm-fg)]">
+                  {formatSdg(pnl.totalSalesSdg)}
+                </strong>
               </div>
-              <div className="flex flex-wrap justify-between gap-2 bg-stone-50/70 px-3 py-2 text-xs text-stone-600">
-                <span>{isArabic ? 'صافي النقدي:' : 'Net Cash:'} {formatSdg(pnl.cashReceiptsSdg)}</span>
-                <span>{isArabic ? 'تحويل بنكي (بنكك):' : 'Bank Transfer:'} {formatSdg(pnl.bankTransferReceiptsSdg)}</span>
-                <span>{isArabic ? 'مبيعات آجلة:' : 'Credit Sales:'} {formatSdg(pnl.creditSalesSdg)}</span>
+              <div className="flex flex-wrap justify-between gap-2 bg-[var(--bm-surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--bm-fg-muted)]">
+                <span>
+                  {isArabic ? 'صافي النقدي:' : 'Net Cash:'}{' '}
+                  <strong className="font-mono text-[var(--bm-fg)]">
+                    {formatSdg(pnl.cashReceiptsSdg)}
+                  </strong>
+                </span>
+                <span>
+                  {isArabic ? 'تحويل بنكي (بنكك):' : 'Bank Transfer:'}{' '}
+                  <strong className="font-mono text-[var(--bm-fg)]">
+                    {formatSdg(pnl.bankTransferReceiptsSdg)}
+                  </strong>
+                </span>
+                <span>
+                  {isArabic ? 'مبيعات آجلة:' : 'Credit Sales:'}{' '}
+                  <strong className="font-mono text-[var(--bm-fg)]">
+                    {formatSdg(pnl.creditSalesSdg)}
+                  </strong>
+                </span>
               </div>
-              <div className="flex items-center justify-between py-2.5 text-stone-700">
+              <div className="flex items-center justify-between py-3 text-[var(--bm-fg-muted)]">
                 <span>{isArabic ? '2. يُطرح: تكلفة الخبز المباع (COGS)' : '2. Less: COGS'}</span>
-                <span className="text-rose-700">- {formatSdg(pnl.cogsSdg)}</span>
+                <span className="font-mono font-medium text-[var(--bm-danger-fg)]">
+                  - {formatSdg(pnl.cogsSdg)}
+                </span>
               </div>
-              <div className="flex items-center justify-between py-2.5 font-semibold text-stone-900">
+              <div className="flex items-center justify-between py-3 font-semibold text-[var(--bm-fg)]">
                 <span>{isArabic ? '3. إجمالي الربح (Gross Profit)' : '3. Gross Profit'}</span>
-                <span className="text-emerald-700">{formatSdg(pnl.grossProfitSdg)}</span>
+                <span className="font-mono text-[var(--bm-success-fg)]">
+                  {formatSdg(pnl.grossProfitSdg)}
+                </span>
               </div>
-              <div className="flex items-center justify-between py-2.5 text-stone-700">
+              <div className="flex items-center justify-between py-3 text-[var(--bm-fg-muted)]">
                 <span>
                   {isArabic ? '4. يُطرح: المصروفات التشغيلية' : '4. Less: Operating Expenses'}{' '}
-                  <span className="text-xs text-stone-500">
-                    ({isArabic ? 'منها أجور مرتبطة:' : 'incl. linked wages:'} {formatSdg(pnl.wagesExpensesSdg)})
+                  <span className="text-xs text-[var(--bm-fg-subtle)]">
+                    ({isArabic ? 'منها أجور مرتبطة:' : 'incl. linked wages:'}{' '}
+                    {formatSdg(pnl.wagesExpensesSdg)})
                   </span>
                 </span>
-                <span className="text-rose-700">- {formatSdg(pnl.operatingExpensesSdg)}</span>
+                <span className="font-mono font-medium text-[var(--bm-danger-fg)]">
+                  - {formatSdg(pnl.operatingExpensesSdg)}
+                </span>
               </div>
-              <div className="flex items-center justify-between py-2.5 text-stone-700">
-                <span>{isArabic ? '5. يُطرح: تكلفة العيش البايت / هالك ما بعد الإنتاج' : '5. Less: Post-Production Stale Waste'}</span>
-                <span className="text-rose-700">- {formatSdg(pnl.postProductionWasteSdg)}</span>
+              <div className="flex items-center justify-between py-3 text-[var(--bm-fg-muted)]">
+                <span>
+                  {isArabic
+                    ? '5. يُطرح: تكلفة العيش البايت / هالك ما بعد الإنتاج'
+                    : '5. Less: Post-Production Stale Waste'}
+                </span>
+                <span className="font-mono font-medium text-[var(--bm-danger-fg)]">
+                  - {formatSdg(pnl.postProductionWasteSdg)}
+                </span>
               </div>
-              <div className="flex items-center justify-between py-3 text-base font-bold">
-                <span className="text-stone-900">{isArabic ? '6. صافي الربح النهائي (Net Profit)' : '6. Net Profit'}</span>
-                <span className={pnl.netProfitSdg >= 0 ? 'text-amber-900' : 'text-rose-700'}>
+              <div className="flex items-center justify-between py-3.5 text-base font-bold">
+                <span className="font-display text-[var(--bm-fg)]">
+                  {isArabic ? '6. صافي الربح النهائي (Net Profit)' : '6. Net Profit'}
+                </span>
+                <span
+                  className={`font-display font-mono ${
+                    pnl.netProfitSdg >= 0
+                      ? 'text-[var(--bm-accent-text)]'
+                      : 'text-[var(--bm-danger-fg)]'
+                  }`}
+                >
                   {formatSdg(pnl.netProfitSdg)}
                 </span>
               </div>
@@ -456,30 +488,34 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
               <form onSubmit={(e) => void handleRecordExpense(e)} className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <FieldWrapper label={isArabic ? 'تصنيف المصروف' : 'Category'}>
-                    <select
+                    <SelectInput
                       required
                       value={expCategoryId}
                       onChange={(e) => setExpCategoryId(e.target.value)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
                       {manualCategories.map((c) => (
                         <option key={c.id} value={c.id}>
                           {isArabic ? c.name_ar : `${c.name_ar} (${c.code})`}
                         </option>
                       ))}
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'مصدر الصرف' : 'Payment Source'}>
-                    <select
+                    <SelectInput
                       value={expSource}
                       onChange={(e) => setExpSource(e.target.value as PaymentSource)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
-                      <option value="branch_cash">{isArabic ? 'صندوق الفرع (الوردية)' : 'Branch Cash'}</option>
-                      <option value="bank">{isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}</option>
-                      <option value="owner_direct">{isArabic ? 'دفع مباشر من المالك' : 'Owner Direct'}</option>
-                    </select>
+                      <option value="branch_cash">
+                        {isArabic ? 'صندوق الفرع (الوردية)' : 'Branch Cash'}
+                      </option>
+                      <option value="bank">
+                        {isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}
+                      </option>
+                      <option value="owner_direct">
+                        {isArabic ? 'دفع مباشر من المالك' : 'Owner Direct'}
+                      </option>
+                    </SelectInput>
                   </FieldWrapper>
                 </div>
 
@@ -492,6 +528,7 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
                     value={expAmount}
                     onChange={(e) => setExpAmount(e.target.value)}
                     placeholder="3500"
+                    className="font-mono tabular-nums"
                   />
                 </FieldWrapper>
 
@@ -500,7 +537,9 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
                     required
                     value={expDesc}
                     onChange={(e) => setExpDesc(e.target.value)}
-                    placeholder={isArabic ? 'مثال: صيانة سير الفرن أو فاتورة كهرباء' : 'Oven belt maintenance'}
+                    placeholder={
+                      isArabic ? 'مثال: صيانة سير الفرن أو فاتورة كهرباء' : 'Oven belt maintenance'
+                    }
                   />
                 </FieldWrapper>
 
@@ -512,50 +551,59 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
             </Card>
           )}
 
-          <Card title={isArabic ? 'سجل المصروفات (شاملاً الأجور المرتبطة)' : 'Expenses Ledger'}>
+          <Card
+            title={isArabic ? 'سجل المصروفات (شاملاً الأجور المرتبطة)' : 'Expenses Ledger'}
+            noPadding
+          >
             {loading ? (
-              <p className="text-xs text-stone-500">{isArabic ? 'جاري التحميل...' : 'Loading...'}</p>
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
+                {isArabic ? 'جاري التحميل...' : 'Loading...'}
+              </p>
             ) : expenses.length === 0 ? (
-              <p className="text-xs text-stone-500">
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic ? 'لا توجد مصروفات مسجلة بعد.' : 'No expenses recorded yet.'}
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[var(--bm-border-subtle)]">
                 {expenses.map((exp) => {
                   const cat = catMap.get(exp.category_id);
                   return (
                     <div
                       key={exp.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 p-3 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs transition-colors hover:bg-[var(--bm-surface-subtle)]"
                     >
-                      <div>
-                        <p className="font-bold text-stone-900">
-                          {cat?.name_ar ?? (isArabic ? 'مصروف' : 'Expense')}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-[var(--bm-fg)]">
+                            {cat?.name_ar ?? (isArabic ? 'مصروف' : 'Expense')}
+                          </p>
                           {exp.employee_payment_id && (
-                            <span className="ms-1.5 font-normal text-amber-800">
-                              ({isArabic ? 'مرتبط بصرف أجر 1:1' : '1:1 Payroll Linked'})
-                            </span>
+                            <Badge tone="accent">
+                              {isArabic ? 'مرتبط بصرف أجر 1:1' : '1:1 Payroll Linked'}
+                            </Badge>
                           )}
-                        </p>
-                        <p className="mt-0.5 text-stone-600">{exp.description}</p>
-                        <p className="mt-0.5 text-[11px] text-stone-500">
-                          {exp.payment_source} · {formatKhartoumDateTime(exp.expense_date, locale)} ·{' '}
-                          <span className={exp.status === 'rejected' ? 'font-semibold text-rose-700' : 'text-emerald-700'}>
+                          <Badge tone={exp.status === 'rejected' ? 'danger' : 'success'}>
                             {exp.status}
-                          </span>
+                          </Badge>
+                        </div>
+                        <p className="mt-1 text-[var(--bm-fg-muted)]">{exp.description}</p>
+                        <p className="mt-0.5 text-[11px] text-[var(--bm-fg-subtle)]">
+                          {exp.payment_source} · {formatKhartoumDateTime(exp.expense_date, locale)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-stone-900 tabular-nums">
+                        <span className="font-mono text-sm font-bold text-[var(--bm-fg)] tabular-nums">
                           {formatSdg(exp.amount)}
                         </span>
                         {exp.status !== 'rejected' && canReject && !exp.employee_payment_id && (
                           <Button
                             variant="ghost"
+                            size="sm"
                             disabled={busy}
                             onClick={() => void handleRejectExpense(exp)}
+                            aria-label={isArabic ? 'رفض المصروف' : 'Reject expense'}
                           >
-                            <RotateCcw className="h-3.5 w-3.5 text-rose-700" />
+                            <RotateCcw className="h-3.5 w-3.5 text-[var(--bm-danger-fg)]" />
                           </Button>
                         )}
                       </div>
@@ -582,43 +630,48 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
               <form onSubmit={(e) => void handlePayEmployee(e)} className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <FieldWrapper label={isArabic ? 'الموظف' : 'Employee'}>
-                    <select
+                    <SelectInput
                       required
                       value={payEmpId}
                       onChange={(e) => setPayEmpId(e.target.value)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
                       {employees.map((emp) => (
                         <option key={emp.id} value={emp.id}>
                           {emp.full_name} ({emp.job_title})
                         </option>
                       ))}
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'نوع الصرف' : 'Payment Type'}>
-                    <select
+                    <SelectInput
                       value={payType}
                       onChange={(e) => setPayType(e.target.value as EmployeePaymentType)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
-                      <option value="salary">{isArabic ? 'راتب / يومية' : 'Salary / Daily Wage'}</option>
+                      <option value="salary">
+                        {isArabic ? 'راتب / يومية' : 'Salary / Daily Wage'}
+                      </option>
                       <option value="advance">{isArabic ? 'سلفة' : 'Advance'}</option>
                       <option value="overtime">{isArabic ? 'إضافي' : 'Overtime'}</option>
                       <option value="bonus">{isArabic ? 'مكافأة' : 'Bonus'}</option>
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'مصدر الصرف' : 'Payment Source'}>
-                    <select
+                    <SelectInput
                       value={paySource}
                       onChange={(e) => setPaySource(e.target.value as PaymentSource)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
-                      <option value="branch_cash">{isArabic ? 'صندوق الفرع (الوردية)' : 'Branch Cash'}</option>
-                      <option value="bank">{isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}</option>
-                      <option value="owner_direct">{isArabic ? 'دفع من المالك' : 'Owner Direct'}</option>
-                    </select>
+                      <option value="branch_cash">
+                        {isArabic ? 'صندوق الفرع (الوردية)' : 'Branch Cash'}
+                      </option>
+                      <option value="bank">
+                        {isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}
+                      </option>
+                      <option value="owner_direct">
+                        {isArabic ? 'دفع من المالك' : 'Owner Direct'}
+                      </option>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'المبلغ (SDG)' : 'Amount (SDG)'}>
@@ -630,6 +683,7 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
                       value={payAmount}
                       onChange={(e) => setPayAmount(e.target.value)}
                       placeholder="12000"
+                      className="font-mono tabular-nums"
                     />
                   </FieldWrapper>
                 </div>
@@ -670,16 +724,15 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
                     />
                   </FieldWrapper>
                   <FieldWrapper label={isArabic ? 'نظام الأجر' : 'Salary Type'}>
-                    <select
+                    <SelectInput
                       value={empSalaryType}
                       onChange={(e) => setEmpSalaryType(e.target.value as SalaryType)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
                       <option value="daily">{isArabic ? 'يومي' : 'Daily'}</option>
                       <option value="per_shift">{isArabic ? 'بالوردية' : 'Per Shift'}</option>
                       <option value="weekly">{isArabic ? 'أسبوعي' : 'Weekly'}</option>
                       <option value="monthly">{isArabic ? 'شهري' : 'Monthly'}</option>
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
                   <FieldWrapper label={isArabic ? 'الأجر الأساسي (SDG)' : 'Base Rate (SDG)'}>
                     <TextInput
@@ -689,6 +742,7 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
                       required
                       value={empBaseRate}
                       onChange={(e) => setEmpBaseRate(e.target.value)}
+                      className="font-mono tabular-nums"
                     />
                   </FieldWrapper>
                 </div>
@@ -697,6 +751,7 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
                     value={empPhone}
                     onChange={(e) => setEmpPhone(e.target.value)}
                     placeholder="+249..."
+                    dir="ltr"
                   />
                 </FieldWrapper>
                 <Button type="submit" disabled={busy}>
@@ -707,43 +762,57 @@ export function ExpensesPayrollView({ locale }: ExpensesPayrollViewProps) {
             </Card>
           )}
 
-          <Card title={isArabic ? 'فريق عمل الفرع' : 'Branch Staff'}>
-            <div className="divide-y divide-stone-100 text-sm">
-              {employees.map((emp) => (
-                <div key={emp.id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="font-semibold text-stone-900">{emp.full_name}</p>
-                    <p className="text-xs text-stone-500">
-                      {emp.job_title} · {emp.salary_type}
-                    </p>
+          <Card title={isArabic ? 'فريق عمل الفرع' : 'Branch Staff'} noPadding>
+            {employees.length === 0 ? (
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
+                {isArabic ? 'لا يوجد موظفون مسجلون في هذا الفرع بعد.' : 'No staff registered yet.'}
+              </p>
+            ) : (
+              <div className="divide-y divide-[var(--bm-border-subtle)] text-sm">
+                {employees.map((emp) => (
+                  <div
+                    key={emp.id}
+                    className="flex items-center justify-between px-5 py-3 transition-colors hover:bg-[var(--bm-surface-subtle)]"
+                  >
+                    <div>
+                      <p className="font-semibold text-[var(--bm-fg)]">{emp.full_name}</p>
+                      <p className="text-xs text-[var(--bm-fg-muted)]">
+                        {emp.job_title} · {emp.salary_type}
+                      </p>
+                    </div>
+                    <span className="font-mono font-bold text-[var(--bm-fg)] tabular-nums">
+                      {formatSdg(emp.base_rate)}
+                    </span>
                   </div>
-                  <span className="font-bold text-stone-900 tabular-nums">
-                    {formatSdg(emp.base_rate)}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </Card>
 
-          <Card title={isArabic ? 'سجل صرفيات الأجور والرواتب' : 'Payroll Disbursement History'}>
+          <Card title={isArabic ? 'سجل صرفيات الأجور والرواتب' : 'Payroll Disbursement History'} noPadding>
             {employeePayments.length === 0 ? (
-              <p className="text-xs text-stone-500">
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic ? 'لا توجد صرفيات أجور بعد.' : 'No payroll disbursements yet.'}
               </p>
             ) : (
-              <div className="divide-y divide-stone-100 text-xs tabular-nums">
+              <div className="divide-y divide-[var(--bm-border-subtle)] text-xs tabular-nums">
                 {employeePayments.map((ep) => (
-                  <div key={ep.id} className="flex items-center justify-between py-2.5">
+                  <div
+                    key={ep.id}
+                    className="flex items-center justify-between px-5 py-3 transition-colors hover:bg-[var(--bm-surface-subtle)]"
+                  >
                     <div>
-                      <p className="font-bold text-stone-900">
+                      <p className="font-semibold text-[var(--bm-fg)]">
                         {empMap.get(ep.employee_id)?.full_name ?? ep.employee_id}
                       </p>
-                      <p className="text-stone-500">
+                      <p className="mt-0.5 text-[var(--bm-fg-muted)]">
                         {ep.payment_type} · {ep.payment_source} ·{' '}
                         {formatKhartoumDateTime(ep.paid_at, locale)}
                       </p>
                     </div>
-                    <strong className="text-sm text-stone-900">{formatSdg(ep.amount)}</strong>
+                    <strong className="font-mono text-sm text-[var(--bm-fg)]">
+                      {formatSdg(ep.amount)}
+                    </strong>
                   </div>
                 ))}
               </div>

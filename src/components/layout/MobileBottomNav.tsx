@@ -102,7 +102,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={isArabic ? 'التنقل السريع' : 'Mobile Navigation'}
-      className="fixed inset-x-0 bottom-0 z-20 flex items-stretch gap-1 border-t border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex items-stretch border-t border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
     >
       {visibleItems.map((item) => {
         const isActive = item.id === activeSection;
@@ -114,13 +114,24 @@ export function MobileBottomNav({
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelectSection(item.id)}
-            className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 ${
+            className={`relative flex min-h-[52px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-[11px] transition-colors duration-150 ${
               isActive
-                ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)]'
-                : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
+                ? 'font-semibold text-[var(--bm-fg)]'
+                : 'font-medium text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
             }`}
           >
-            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {isActive && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-4 top-0 h-[2px] rounded-full bg-[var(--bm-accent)]"
+              />
+            )}
+            <Icon
+              aria-hidden="true"
+              className={`h-[18px] w-[18px] shrink-0 ${
+                isActive ? 'text-[var(--bm-accent)]' : 'text-[var(--bm-fg-subtle)]'
+              }`}
+            />
             <span className="max-w-full truncate">{isArabic ? shortLabel.ar : shortLabel.en}</span>
           </button>
         );
@@ -131,13 +142,24 @@ export function MobileBottomNav({
           type="button"
           onClick={onOpenMenu}
           aria-label={isArabic ? 'عرض كافة الأقسام' : 'Open all sections'}
-          className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 ${
+          className={`relative flex min-h-[52px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-[11px] transition-colors duration-150 ${
             isDrawerSectionActive
-              ? 'bg-[var(--bm-accent-soft)] text-[var(--bm-accent-text)]'
-              : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
+              ? 'font-semibold text-[var(--bm-fg)]'
+              : 'font-medium text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
           }`}
         >
-          <LayoutGrid aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {isDrawerSectionActive && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-4 top-0 h-[2px] rounded-full bg-[var(--bm-accent)]"
+            />
+          )}
+          <LayoutGrid
+            aria-hidden="true"
+            className={`h-[18px] w-[18px] shrink-0 ${
+              isDrawerSectionActive ? 'text-[var(--bm-accent)]' : 'text-[var(--bm-fg-subtle)]'
+            }`}
+          />
           <span className="max-w-full truncate">{isArabic ? 'المزيد' : 'More'}</span>
         </button>
       )}

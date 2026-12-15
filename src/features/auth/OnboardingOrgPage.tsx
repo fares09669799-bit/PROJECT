@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import authHeroImg from '../../assets/images/auth_bakery_hero_1797324105454.jpg';
 import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
 import { useAuth } from '../../services/auth/useAuth';
 import { createOrganizationBootstrap } from '../../services/org/orgService';
@@ -34,21 +34,61 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
   };
 
   return (
-    <div className="flex min-h-dvh items-start justify-center bg-[var(--bm-bg)] px-4 py-6 sm:items-center sm:p-6">
-      <div className="w-full max-w-lg space-y-4">
-        <Card
-          title={isArabic ? 'تأسيس المؤسسة (Organization Onboarding)' : 'Create Organization'}
-          subtitle={
-            isArabic
-              ? `مرحباً ${access?.profile.full_name ?? user?.email ?? ''} — لا توجد عضوية مؤسسة نشطة لهذا الحساب حتى الآن.`
-              : `Welcome ${access?.profile.full_name ?? user?.email ?? ''} — no active organization membership yet.`
-          }
-        >
-          {error && (
-            <AlertBanner tone="error" className="mb-4">
-              {error}
-            </AlertBanner>
-          )}
+    <div className="grid min-h-dvh bg-[var(--bm-bg)] text-[var(--bm-fg)] lg:grid-cols-12">
+      <aside className="relative hidden overflow-hidden bg-[#141619] text-[#f7f7f5] lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
+        <img
+          src={authHeroImg}
+          alt="BakeManager"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0b0c0e]/92 via-[#0b0c0e]/45 to-[#0b0c0e]/60"
+        />
+        <div className="relative z-10 flex items-center gap-3 px-9 pt-9">
+          <img
+            src="/icons/icon.svg"
+            alt="BakeManager"
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-lg border border-white/15"
+          />
+          <span translate="no" className="font-display text-base font-bold text-white">
+            BakeManager
+          </span>
+        </div>
+        <div className="relative z-10 space-y-3 px-9 pb-10">
+          <h1 className="font-display bm-heading-balance text-2xl font-bold leading-snug text-white">
+            {isArabic
+              ? 'أسّس مؤسستك وابدأ إدارة فروعك فوراً.'
+              : 'Initialize your organization and launch branch operations.'}
+          </h1>
+          <p className="text-xs leading-relaxed text-white/75">
+            {isArabic
+              ? 'سيتم تهيئة العملة SDG وتوقيت Africa/Khartoum وعزل البيانات المحاسبي تلقائياً.'
+              : 'Currency (SDG), Africa/Khartoum timezone, and tenant isolation are provisioned automatically.'}
+          </p>
+        </div>
+      </aside>
+
+      <section className="flex min-h-dvh items-center justify-center bg-[var(--bm-surface)] px-5 py-8 sm:px-10 lg:col-span-7">
+        <div className="w-full max-w-md space-y-6">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[var(--bm-accent-text)]">
+              {isArabic ? 'خطوة التأسيس الأولى' : 'Organization Onboarding'}
+            </p>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--bm-fg)]">
+              {isArabic ? 'تأسيس المؤسسة' : 'Create Organization'}
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--bm-fg-muted)]">
+              {isArabic
+                ? `مرحباً ${access?.profile.full_name ?? user?.email ?? ''} — لا توجد عضوية مؤسسة نشطة لهذا الحساب حتى الآن.`
+                : `Welcome ${access?.profile.full_name ?? user?.email ?? ''} — no active organization membership yet.`}
+            </p>
+          </div>
+
+          {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <FieldWrapper
@@ -61,7 +101,7 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
                 minLength={2}
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
-                placeholder={isArabic ? 'مجموعة مخابز النيل…' : 'Organization Name…'}
+                placeholder={isArabic ? 'مجموعة مخابز النيل' : 'Organization Name'}
               />
             </FieldWrapper>
 
@@ -82,11 +122,11 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
                 minLength={2}
                 value={orgCode}
                 onChange={(e) => setOrgCode(e.target.value.toUpperCase())}
-                placeholder="NILE-BG…"
+                placeholder="NILE-BG"
               />
             </FieldWrapper>
 
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 pt-2 sm:flex-row">
               <Button type="submit" size="lg" disabled={busy} className="w-full sm:flex-1">
                 {busy
                   ? isArabic
@@ -101,8 +141,8 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
               </Button>
             </div>
           </form>
-        </Card>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

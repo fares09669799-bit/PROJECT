@@ -1,7 +1,7 @@
 export const THEME_CONFIG = {
-  brandPrimaryHex: '#b8420e',
-  brandSurfaceLightHex: '#faf7f2',
-  brandSurfaceDarkHex: '#0e0b09',
+  brandPrimaryHex: '#b45309',
+  brandSurfaceLightHex: '#f7f5f0',
+  brandSurfaceDarkHex: '#0d0c0b',
   supportsModes: ['light', 'dark', 'system'] as const,
   defaultMode: 'light' as const,
   fontStackSans:

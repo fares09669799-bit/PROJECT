@@ -73,13 +73,13 @@ export function ThermalReceiptModal({ locale, receipt, onClose }: ThermalReceipt
       aria-label={isArabic ? 'إيصال الطباعة الحرارية' : 'Thermal Receipt Preview'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bm-scrim)] p-4 backdrop-blur-[2px] overscroll-contain"
     >
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] shadow-[var(--bm-shadow-lg)]">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] shadow-[var(--bm-shadow-lg)]">
         <div className="flex items-center justify-between border-b border-[var(--bm-border)] px-5 py-3.5">
           <div>
-            <h2 className="text-sm font-bold text-[var(--bm-fg)]">
+            <h2 className="font-display text-sm font-semibold text-[var(--bm-fg)]">
               {isArabic ? 'معاينة وطباعة الإيصال الحراري' : 'Thermal Receipt Preview'}
             </h2>
-            <p className="text-xs text-[var(--bm-fg-muted)]">
+            <p className="mt-0.5 text-xs text-[var(--bm-fg-muted)]">
               {isArabic
                 ? 'يدعم الطباعة المباشرة وتصدير ESC/POS Raster العربي'
                 : 'Supports @media print & Arabic ESC/POS Raster'}
@@ -89,17 +89,17 @@ export function ThermalReceiptModal({ locale, receipt, onClose }: ThermalReceipt
             type="button"
             onClick={onClose}
             aria-label={isArabic ? 'إغلاق' : 'Close'}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bm-border-subtle)] bg-[var(--bm-surface-subtle)] px-5 py-2.5">
-          <span className="text-xs font-semibold text-[var(--bm-fg-muted)]">
-            {isArabic ? 'مقاس الورق الحراري:' : 'Paper Width:'}
+          <span className="text-xs font-medium text-[var(--bm-fg-muted)]">
+            {isArabic ? 'مقاس الورق الحراري' : 'Paper Width'}
           </span>
-          <div className="flex gap-1 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-0.5 text-xs font-semibold">
+          <div className="flex gap-1 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] p-0.5 text-xs font-semibold">
             {(['80mm', '58mm'] as const).map((w) => (
               <button
                 key={w}
@@ -108,9 +108,9 @@ export function ThermalReceiptModal({ locale, receipt, onClose }: ThermalReceipt
                   setPaperWidth(w);
                   setRasterInfo(null);
                 }}
-                className={`cursor-pointer rounded-lg px-3 py-1 transition-[background-color,color] duration-150 ${
+                className={`cursor-pointer rounded-md px-3 py-1 transition-colors duration-150 ${
                   paperWidth === w
-                    ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)]'
+                    ? 'bg-[var(--bm-primary)] text-[var(--bm-primary-fg)]'
                     : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
                 }`}
               >
@@ -124,7 +124,7 @@ export function ThermalReceiptModal({ locale, receipt, onClose }: ThermalReceipt
           {/* Paper receipt preview preserves true white paper contrast regardless of theme */}
           <div
             dir="rtl"
-            className={`thermal-receipt-print-sheet mx-auto rounded-lg border border-stone-300 bg-white! p-4 font-sans text-stone-900! shadow-xs ${
+            className={`thermal-receipt-print-sheet mx-auto rounded-md border border-neutral-300 bg-white p-4 font-sans text-neutral-900 shadow-xs ${
               paperWidth === '58mm'
                 ? 'thermal-receipt-58mm max-w-[260px] text-[12px]'
                 : 'thermal-receipt-80mm max-w-[340px] text-[13px]'
@@ -135,15 +135,15 @@ export function ThermalReceiptModal({ locale, receipt, onClose }: ThermalReceipt
                 const isSeparator = line.startsWith('---');
                 const isHeader = idx === 0 || idx === 1 || idx === lines.length - 1;
                 if (isSeparator) {
-                  return <hr key={idx} className="my-1.5 border-dashed border-stone-300!" />;
+                  return <hr key={idx} className="my-1.5 border-dashed border-neutral-300" />;
                 }
                 return (
                   <p
                     key={idx}
                     className={`tabular-nums ${
                       isHeader
-                        ? 'text-center font-bold text-stone-950!'
-                        : 'text-start text-stone-800!'
+                        ? 'text-center font-bold text-neutral-950'
+                        : 'text-start text-neutral-800'
                     }`}
                   >
                     {line}
@@ -157,7 +157,7 @@ export function ThermalReceiptModal({ locale, receipt, onClose }: ThermalReceipt
             <p
               role="status"
               aria-live="polite"
-              className="mt-3 text-center text-xs font-semibold text-[var(--bm-success-fg)]"
+              className="mt-3 text-center text-xs font-medium text-[var(--bm-success-fg)]"
             >
               {rasterInfo}
             </p>

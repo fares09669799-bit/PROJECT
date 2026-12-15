@@ -25,7 +25,7 @@ interface DashboardChartsProps {
 const TOOLTIP_STYLE = {
   backgroundColor: 'var(--bm-surface-elevated)',
   borderColor: 'var(--bm-border-strong)',
-  borderRadius: '0.75rem',
+  borderRadius: '0.5rem',
   color: 'var(--bm-fg)',
   fontSize: '12px',
   boxShadow: 'var(--bm-shadow-md)',
@@ -83,10 +83,12 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
     if (sum <= 0) {
       return { cashPct: 0, bankPct: 0, creditPct: 0, hasData: false };
     }
+    const cashPct = Math.round((totals.cash / sum) * 100);
+    const bankPct = Math.round((totals.bank / sum) * 100);
     return {
-      cashPct: Math.round((totals.cash / sum) * 100),
-      bankPct: Math.round((totals.bank / sum) * 100),
-      creditPct: Math.max(0, 100 - Math.round((totals.cash / sum) * 100) - Math.round((totals.bank / sum) * 100)),
+      cashPct,
+      bankPct,
+      creditPct: Math.max(0, 100 - cashPct - bankPct),
       hasData: true,
     };
   }, [snapshot]);
@@ -100,11 +102,11 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
         title={
           leftMode === 'financial'
             ? isArabic
-              ? 'مقارنة الأداء المالي المستقل للفروع (SDG)'
+              ? 'الأداء المالي للفروع (SDG)'
               : 'Branch Financial Comparison (SDG)'
             : isArabic
-              ? 'مقارنة الإنتاج والمبيعات والدقيق والتالف'
-              : 'Production, Loaves Sold, Flour & Waste Comparison'
+              ? 'الإنتاج والمبيعات والدقيق والتالف'
+              : 'Production, Loaves Sold, Flour & Waste'
         }
         subtitle={
           isArabic
@@ -115,33 +117,33 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
           <div
             role="tablist"
             aria-label={isArabic ? 'محور المقارنة' : 'Comparison axis'}
-            className="inline-flex rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5"
+            className="inline-flex rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5"
           >
             <button
               type="button"
               role="tab"
               aria-selected={leftMode === 'financial'}
               onClick={() => setLeftMode('financial')}
-              className={`min-h-8 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-[background-color,color] duration-150 ${
+              className={`min-h-7 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                 leftMode === 'financial'
-                  ? 'bg-[var(--bm-surface)] text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
                   : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
-              {isArabic ? 'مالي (SDG)' : 'Financial'}
+              {isArabic ? 'مالي' : 'Financial'}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={leftMode === 'operational'}
               onClick={() => setLeftMode('operational')}
-              className={`min-h-8 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-[background-color,color] duration-150 ${
+              className={`min-h-7 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                 leftMode === 'operational'
-                  ? 'bg-[var(--bm-surface)] text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
                   : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
-              {isArabic ? 'تشغيلي (إنتاج/دقيق)' : 'Operations'}
+              {isArabic ? 'تشغيلي' : 'Operations'}
             </button>
           </div>
         }
@@ -157,91 +159,119 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
             }
           />
         ) : (
-          <div className="h-[300px] w-full" dir="ltr">
+          <div className="h-[290px] w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               {leftMode === 'financial' ? (
                 <BarChart
                   data={financialChartData}
-                  margin={{ top: 12, right: 12, left: 8, bottom: 8 }}
+                  margin={{ top: 10, right: 8, left: 4, bottom: 4 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--bm-border)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--bm-fg-muted)' }} />
-                  <YAxis tick={{ fontSize: 11, fill: 'var(--bm-fg-muted)' }} />
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--bm-border)" />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--bm-fg-muted)' }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--bm-fg-subtle)' }}
+                  />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
+                    cursor={{ fill: 'var(--bm-surface-subtle)', opacity: 0.7 }}
                     formatter={(val: unknown) =>
                       `${Number(val ?? 0).toLocaleString(numLocale, { minimumFractionDigits: 2 })} SDG`
                     }
                   />
-                  <Legend wrapperStyle={{ fontSize: 12, color: 'var(--bm-fg-muted)' }} />
+                  <Legend wrapperStyle={{ fontSize: 11, color: 'var(--bm-fg-muted)' }} />
                   <Bar
                     dataKey="sales"
                     name={isArabic ? 'المبيعات' : 'Sales'}
                     fill="var(--bm-chart-sales)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="cogs"
-                    name={isArabic ? 'COGS' : 'COGS'}
+                    name={isArabic ? 'التكلفة المباشرة' : 'COGS'}
                     fill="var(--bm-chart-cogs)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="expenses"
                     name={isArabic ? 'المصروفات' : 'OpEx'}
                     fill="var(--bm-chart-expenses)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="netProfit"
                     name={isArabic ? 'صافي الربح' : 'Net Profit'}
                     fill="var(--bm-chart-profit)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                 </BarChart>
               ) : (
                 <BarChart
                   data={operationalChartData}
-                  margin={{ top: 12, right: 12, left: 8, bottom: 8 }}
+                  margin={{ top: 10, right: 8, left: 4, bottom: 4 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--bm-border)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--bm-fg-muted)' }} />
-                  <YAxis tick={{ fontSize: 11, fill: 'var(--bm-fg-muted)' }} />
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--bm-border)" />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--bm-fg-muted)' }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--bm-fg-subtle)' }}
+                  />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
+                    cursor={{ fill: 'var(--bm-surface-subtle)', opacity: 0.7 }}
                     formatter={(val: unknown) => Number(val ?? 0).toLocaleString(numLocale)}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12, color: 'var(--bm-fg-muted)' }} />
+                  <Legend wrapperStyle={{ fontSize: 11, color: 'var(--bm-fg-muted)' }} />
                   <Bar
                     dataKey="produced"
-                    name={isArabic ? 'إنتاج صالح (رغيفة)' : 'Sellable (loaves)'}
+                    name={isArabic ? 'إنتاج صالح' : 'Sellable'}
                     fill="var(--bm-chart-production)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="sold"
-                    name={isArabic ? 'مبيعات (رغيفة)' : 'Sold (loaves)'}
+                    name={isArabic ? 'مبيعات (رغيفة)' : 'Sold'}
                     fill="var(--bm-chart-profit)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="flourKg"
                     name={isArabic ? 'الدقيق (كجم)' : 'Flour (kg)'}
                     fill="var(--bm-chart-bank)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="damaged"
-                    name={isArabic ? 'التالف (رغيفة)' : 'Damaged (loaves)'}
+                    name={isArabic ? 'التالف' : 'Damaged'}
                     fill="var(--bm-chart-waste)"
-                    radius={[5, 5, 0, 0]}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
                     isAnimationActive={false}
                   />
                 </BarChart>
@@ -254,49 +284,55 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
       <Card
         title={
           isArabic
-            ? 'قنوات التحصيل لكل فرع (نقدي · بنكك · آجل)'
-            : 'Payment Channels by Branch (Cash · Bank · Credit)'
+            ? 'قنوات التحصيل لكل فرع'
+            : 'Payment Channels by Branch'
         }
         subtitle={
           isArabic
-            ? 'توزيع المقبوضات المؤكدة حسب وسيلة الدفع وفصل الصندوق النقدي عن بنكك'
-            : 'Confirmed receipts split by payment channel with Cash/Bankak isolation'
+            ? 'توزيع المقبوضات المؤكدة بين النقدي وبنكك والآجل'
+            : 'Confirmed receipts split across Cash, Bankak, and Credit'
         }
       >
         {receiptMix.hasData && (
-          <div className="mb-3 space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[var(--bm-fg-muted)]">
+          <div className="mb-4 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--bm-fg-muted)]">
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
-                  className="h-2 w-2 rounded-full"
+                  className="h-2 w-2 rounded-xs"
                   style={{ backgroundColor: 'var(--bm-chart-profit)' }}
                 />
-                {isArabic ? 'نقدي صافي:' : 'Net Cash:'}{' '}
-                <strong className="tabular-nums text-[var(--bm-fg)]">{receiptMix.cashPct}%</strong>
+                {isArabic ? 'نقدي' : 'Cash'}{' '}
+                <strong className="font-mono tabular-nums text-[var(--bm-fg)]">
+                  {receiptMix.cashPct}%
+                </strong>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
-                  className="h-2 w-2 rounded-full"
+                  className="h-2 w-2 rounded-xs"
                   style={{ backgroundColor: 'var(--bm-chart-bank)' }}
                 />
-                {isArabic ? 'بنكك:' : 'Bankak:'}{' '}
-                <strong className="tabular-nums text-[var(--bm-fg)]">{receiptMix.bankPct}%</strong>
+                {isArabic ? 'بنكك' : 'Bankak'}{' '}
+                <strong className="font-mono tabular-nums text-[var(--bm-fg)]">
+                  {receiptMix.bankPct}%
+                </strong>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
-                  className="h-2 w-2 rounded-full"
+                  className="h-2 w-2 rounded-xs"
                   style={{ backgroundColor: 'var(--bm-chart-credit)' }}
                 />
-                {isArabic ? 'آجل:' : 'Credit:'}{' '}
-                <strong className="tabular-nums text-[var(--bm-fg)]">{receiptMix.creditPct}%</strong>
+                {isArabic ? 'آجل' : 'Credit'}{' '}
+                <strong className="font-mono tabular-nums text-[var(--bm-fg)]">
+                  {receiptMix.creditPct}%
+                </strong>
               </span>
             </div>
             <div
               aria-hidden="true"
-              className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--bm-surface-subtle)]"
+              className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bm-surface-subtle)]"
             >
               <div
                 style={{ width: `${receiptMix.cashPct}%`, backgroundColor: 'var(--bm-chart-profit)' }}
@@ -317,41 +353,54 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
             title={isArabic ? 'لا توجد فروع للعرض' : 'No branches to display'}
           />
         ) : (
-          <div className={receiptMix.hasData ? 'h-[256px] w-full' : 'h-[300px] w-full'} dir="ltr">
+          <div className={receiptMix.hasData ? 'h-[248px] w-full' : 'h-[290px] w-full'} dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={paymentChannelChartData}
-                margin={{ top: 12, right: 12, left: 8, bottom: 8 }}
+                margin={{ top: 10, right: 8, left: 4, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--bm-border)" />
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--bm-fg-muted)' }} />
-                <YAxis tick={{ fontSize: 11, fill: 'var(--bm-fg-muted)' }} />
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--bm-border)" />
+                <XAxis
+                  dataKey="name"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: 'var(--bm-fg-muted)' }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: 'var(--bm-fg-subtle)' }}
+                />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
+                  cursor={{ fill: 'var(--bm-surface-subtle)', opacity: 0.7 }}
                   formatter={(val: unknown) =>
                     `${Number(val ?? 0).toLocaleString(numLocale, { minimumFractionDigits: 2 })} SDG`
                   }
                 />
-                <Legend wrapperStyle={{ fontSize: 12, color: 'var(--bm-fg-muted)' }} />
+                <Legend wrapperStyle={{ fontSize: 11, color: 'var(--bm-fg-muted)' }} />
                 <Bar
                   dataKey="cash"
                   name={isArabic ? 'نقدي صافي' : 'Net Cash'}
                   fill="var(--bm-chart-profit)"
-                  radius={[5, 5, 0, 0]}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="bank"
                   name={isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}
                   fill="var(--bm-chart-bank)"
-                  radius={[5, 5, 0, 0]}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="credit"
                   name={isArabic ? 'مبيعات آجل' : 'Credit Sales'}
                   fill="var(--bm-chart-credit)"
-                  radius={[5, 5, 0, 0]}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
                   isAnimationActive={false}
                 />
               </BarChart>

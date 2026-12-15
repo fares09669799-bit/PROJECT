@@ -16,6 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
@@ -332,17 +333,26 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
     }
   };
 
-  const formatSyncStatus = (s: SyncStatus) => {
-    const map: Record<SyncStatus, { ar: string; en: string; cls: string }> = {
-      Pending: { ar: 'قيد الانتظار', en: 'Pending', cls: 'text-amber-800' },
-      Syncing: { ar: 'جاري الرفع', en: 'Syncing', cls: 'text-sky-800' },
-      Synced: { ar: 'متزامن', en: 'Synced', cls: 'text-emerald-700' },
-      Failed: { ar: 'فشل مؤقت', en: 'Failed', cls: 'text-rose-700' },
-      Conflict: { ar: 'تعارض', en: 'Conflict', cls: 'text-rose-800' },
+  const renderSyncStatus = (s: SyncStatus) => {
+    const map: Record<
+      SyncStatus,
+      { ar: string; en: string; tone: 'warning' | 'info' | 'success' | 'danger' }
+    > = {
+      Pending: { ar: 'قيد الانتظار', en: 'Pending', tone: 'warning' },
+      Syncing: { ar: 'جاري الرفع', en: 'Syncing', tone: 'info' },
+      Synced: { ar: 'متزامن', en: 'Synced', tone: 'success' },
+      Failed: { ar: 'فشل مؤقت', en: 'Failed', tone: 'danger' },
+      Conflict: { ar: 'تعارض', en: 'Conflict', tone: 'danger' },
     };
     const item = map[s];
-    return <span className={`font-semibold ${item.cls}`}>{isArabic ? item.ar : item.en}</span>;
+    return (
+      <Badge tone={item.tone} dot>
+        {isArabic ? item.ar : item.en}
+      </Badge>
+    );
   };
+
+  const pendingTotal = counts.pending + counts.syncing + counts.failed;
 
   return (
     <div className="space-y-6">
@@ -350,7 +360,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label={isArabic ? 'عمليات بانتظار المزامنة' : 'Pending Outbox'}
-          value={counts.pending + counts.syncing + counts.failed}
+          value={pendingTotal}
           hint={
             isArabic
               ? `انتظار ${counts.pending} · فشل مؤقت ${counts.failed}`
@@ -358,6 +368,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
           }
           icon={<RefreshCw className="h-4 w-4" />}
           tone={counts.pending + counts.failed > 0 ? 'warning' : 'neutral'}
+          highlight={pendingTotal > 0}
         />
         <KpiCard
           label={isArabic ? 'عمليات متزامنة بالكامل' : 'Synced Operations'}
@@ -473,7 +484,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
 
           <Button
             type="button"
-            variant={networkStatus.isSimulatedOffline ? 'primary' : 'secondary'}
+            variant={networkStatus.isSimulatedOffline ? 'accent' : 'secondary'}
             onClick={handleToggleOfflineSimulation}
           >
             {networkStatus.isSimulatedOffline ? (
@@ -498,7 +509,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3">
+      <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 text-xs font-medium">
         {(
           [
             {
@@ -528,13 +539,13 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3.5 py-1.5 transition-colors ${
                 active
-                  ? 'bg-amber-800 text-white'
-                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{isArabic ? tab.ar : tab.en}</span>
             </button>
           );
@@ -551,18 +562,19 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                 ? 'تُرفع العمليات بالترتيب السببي (local_seq) في دفعات بحد أقصى 50 عملية مع ضمان عدم التكرار.'
                 : 'Operations upload in strict causal local_seq order in chunks of 50 with full idempotency.'
             }
+            noPadding
           >
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 border-b border-[var(--bm-border-subtle)] px-5 py-3">
               {(['All', 'Pending', 'Syncing', 'Synced', 'Failed', 'Conflict'] as const).map(
                 (st) => (
                   <button
                     key={st}
                     type="button"
                     onClick={() => setStatusFilter(st)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                       statusFilter === st
-                        ? 'border-amber-800 bg-amber-800 text-white'
-                        : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                        ? 'border-[var(--bm-primary)] bg-[var(--bm-primary)] text-[var(--bm-primary-fg)]'
+                        : 'border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
                     }`}
                   >
                     {st === 'All' ? (isArabic ? 'الكل' : 'All') : st}
@@ -572,55 +584,49 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
             </div>
 
             {filteredOutbox.length === 0 ? (
-              <p className="py-4 text-xs text-stone-500">
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic
                   ? 'لا توجد عمليات محلية مطابقة للتصفية الحالية.'
                   : 'No local outbox operations match this filter.'}
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-start text-xs">
+                <table className="bm-table text-xs">
                   <thead>
-                    <tr className="border-b border-stone-200 text-stone-500">
-                      <th className="py-2 pe-3 text-start font-semibold">#Seq</th>
-                      <th className="py-2 pe-3 text-start font-semibold">
-                        {isArabic ? 'العملية' : 'Operation'}
-                      </th>
-                      <th className="py-2 pe-3 text-start font-semibold">
-                        {isArabic ? 'الوقت المحلي' : 'Local Time'}
-                      </th>
-                      <th className="py-2 pe-3 text-start font-semibold">
-                        {isArabic ? 'الحالة' : 'Status'}
-                      </th>
-                      <th className="py-2 pe-3 text-end font-semibold">
-                        {isArabic ? 'المحاولات' : 'Retries'}
-                      </th>
-                      <th className="py-2 text-start font-semibold">
-                        {isArabic ? 'التفاصيل' : 'Details'}
-                      </th>
+                    <tr>
+                      <th className="text-start">#Seq</th>
+                      <th className="text-start">{isArabic ? 'العملية' : 'Operation'}</th>
+                      <th className="text-start">{isArabic ? 'الوقت المحلي' : 'Local Time'}</th>
+                      <th className="text-start">{isArabic ? 'الحالة' : 'Status'}</th>
+                      <th className="text-end">{isArabic ? 'المحاولات' : 'Retries'}</th>
+                      <th className="text-start">{isArabic ? 'التفاصيل' : 'Details'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100 tabular-nums">
+                  <tbody className="tabular-nums">
                     {filteredOutbox.map((row) => (
                       <tr key={row.operation_uuid}>
-                        <td className="py-2.5 pe-3 font-mono font-bold text-stone-900">
+                        <td className="font-mono font-bold text-[var(--bm-fg)]">
                           #{row.local_seq}
                         </td>
-                        <td className="py-2.5 pe-3 font-semibold text-stone-900">
+                        <td className="font-semibold text-[var(--bm-fg)]">
                           {isArabic
                             ? OP_LABELS[row.operation_type].ar
                             : OP_LABELS[row.operation_type].en}
                         </td>
-                        <td className="py-2.5 pe-3 text-stone-600">
+                        <td className="text-[var(--bm-fg-muted)]">
                           {formatKhartoumDateTime(row.local_timestamp, locale)}
                         </td>
-                        <td className="py-2.5 pe-3">{formatSyncStatus(row.sync_status)}</td>
-                        <td className="py-2.5 pe-3 text-end text-stone-700">{row.retry_count}</td>
-                        <td className="py-2.5 text-stone-600">
+                        <td>{renderSyncStatus(row.sync_status)}</td>
+                        <td className="text-end font-mono text-[var(--bm-fg-muted)]">
+                          {row.retry_count}
+                        </td>
+                        <td className="text-[var(--bm-fg-muted)]">
                           {row.last_error ? (
-                            <span className="text-rose-700">{row.last_error}</span>
+                            <span className="font-medium text-[var(--bm-danger-fg)]">
+                              {row.last_error}
+                            </span>
                           ) : (
-                            <span className="font-mono text-[11px] text-stone-400">
+                            <span className="font-mono text-[11px] text-[var(--bm-fg-subtle)]">
                               {row.operation_uuid.slice(0, 14)}...
                             </span>
                           )}
@@ -640,40 +646,41 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                 ? 'آخر 20 دورة مزامنة محلية على هذا الجهاز.'
                 : 'Last 20 sync batches executed on this device.'
             }
+            noPadding
           >
             {historyRows.length === 0 ? (
-              <p className="py-3 text-xs text-stone-500">
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic ? 'لا توجد دورات مزامنة مسجلة بعد.' : 'No sync runs recorded yet.'}
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[var(--bm-border-subtle)]">
                 {historyRows.map((entry) => (
                   <div
                     key={entry.sync_run_id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs transition-colors hover:bg-[var(--bm-surface-subtle)]"
                   >
-                    <div className="flex items-center gap-2">
-                      <History className="h-4 w-4 shrink-0 text-amber-800" />
+                    <div className="flex items-center gap-2.5">
+                      <History className="h-4 w-4 shrink-0 text-[var(--bm-accent)]" />
                       <div>
-                        <p className="font-semibold text-stone-900">{entry.message}</p>
-                        <p className="text-[11px] text-stone-500">
+                        <p className="font-semibold text-[var(--bm-fg)]">{entry.message}</p>
+                        <p className="text-[11px] text-[var(--bm-fg-subtle)]">
                           {formatKhartoumDateTime(entry.completed_at, locale)} · {entry.trigger}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 tabular-nums text-[11px] font-semibold">
-                      <span className="text-emerald-700">
+                    <div className="flex items-center gap-3 font-mono text-[11px] font-semibold tabular-nums">
+                      <span className="text-[var(--bm-success-fg)]">
                         {isArabic ? `تم: ${entry.synced_count}` : `Synced: ${entry.synced_count}`}
                       </span>
                       {entry.already_synced_count > 0 && (
-                        <span className="text-stone-600">
+                        <span className="text-[var(--bm-fg-muted)]">
                           {isArabic
                             ? `مطابق: ${entry.already_synced_count}`
                             : `Dup: ${entry.already_synced_count}`}
                         </span>
                       )}
                       {entry.conflict_count > 0 && (
-                        <span className="text-rose-700">
+                        <span className="text-[var(--bm-danger-fg)]">
                           {isArabic
                             ? `تعارض: ${entry.conflict_count}`
                             : `Conflicts: ${entry.conflict_count}`}
@@ -693,23 +700,18 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
         <div className="space-y-4">
           {!networkStatus.isEffectiveOnline || isOfflineUnlocked ? (
             <Card>
-              <p className="text-xs text-stone-600">
+              <p className="text-xs text-[var(--bm-fg-muted)]">
                 {isArabic
                   ? 'معالجة وحسم التعارضات تتطلب اتصالاً نشطاً بالخادم وصلاحية (sync:resolve).'
                   : 'Resolving server sync conflicts requires an online session and sync:resolve permission.'}
               </p>
             </Card>
           ) : conflicts.length === 0 ? (
-            <Card>
-              <div className="flex items-center gap-2.5 text-emerald-800">
-                <CheckCircle2 className="h-5 w-5" />
-                <p className="text-sm font-semibold">
-                  {isArabic
-                    ? 'لا توجد تعارضات مزامنة مسجلة — جميع الفروع متطابقة تماماً.'
-                    : 'No sync conflicts recorded — all branches are cleanly reconciled.'}
-                </p>
-              </div>
-            </Card>
+            <AlertBanner tone="success">
+              {isArabic
+                ? 'لا توجد تعارضات مزامنة مسجلة — جميع الفروع متطابقة تماماً.'
+                : 'No sync conflicts recorded — all branches are cleanly reconciled.'}
+            </AlertBanner>
           ) : (
             conflicts.map((conflict) => {
               const isOpen = conflict.status === 'open';
@@ -717,25 +719,22 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
               const resMeta = RESOLUTION_LABELS[conflict.status];
               return (
                 <Card key={conflict.id}>
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--bm-border-subtle)] pb-3">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <AlertTriangle
-                          className={`h-4 w-4 ${isOpen ? 'text-rose-700' : 'text-emerald-700'}`}
+                          className={`h-4 w-4 ${
+                            isOpen ? 'text-[var(--bm-danger-fg)]' : 'text-[var(--bm-success-fg)]'
+                          }`}
                         />
-                        <h3 className="text-sm font-bold text-stone-900">
+                        <h3 className="font-display text-sm font-semibold text-[var(--bm-fg)]">
                           {isArabic ? typeMeta.ar : typeMeta.en}
                         </h3>
-                        <span className="text-xs text-stone-400">·</span>
-                        <span
-                          className={`text-xs font-bold ${
-                            isOpen ? 'text-rose-700' : 'text-emerald-700'
-                          }`}
-                        >
+                        <Badge tone={isOpen ? 'danger' : 'success'} dot>
                           {isArabic ? resMeta.ar : resMeta.en}
-                        </span>
+                        </Badge>
                       </div>
-                      <p className="mt-1 font-mono text-[11px] text-stone-500">
+                      <p className="mt-1 font-mono text-[11px] text-[var(--bm-fg-subtle)]">
                         OP: {conflict.operation_uuid} ·{' '}
                         {formatKhartoumDateTime(conflict.created_at, locale)}
                       </p>
@@ -743,25 +742,25 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                   </div>
 
                   <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
-                      <p className="mb-2 text-xs font-bold text-stone-700">
+                    <div className="rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3.5">
+                      <p className="mb-2 text-xs font-semibold text-[var(--bm-fg-muted)]">
                         {isArabic ? 'بيانات الجهاز (Client Payload)' : 'Client Payload'}
                       </p>
                       <pre
                         dir="ltr"
-                        className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-stone-800"
+                        className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-[var(--bm-fg)]"
                       >
                         {JSON.stringify(conflict.client_payload, null, 2)}
                       </pre>
                     </div>
 
-                    <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5">
-                      <p className="mb-2 text-xs font-bold text-amber-950">
+                    <div className="rounded-lg border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-3.5">
+                      <p className="mb-2 text-xs font-semibold text-[var(--bm-accent-text)]">
                         {isArabic ? 'لقطة الخادم المعتمدة (Server Snapshot)' : 'Server Snapshot'}
                       </p>
                       <pre
                         dir="ltr"
-                        className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-stone-800"
+                        className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-[var(--bm-fg)]"
                       >
                         {JSON.stringify(conflict.server_snapshot ?? {}, null, 2)}
                       </pre>
@@ -770,7 +769,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
 
                   {isOpen ? (
                     canResolveConflicts ? (
-                      <div className="mt-4 space-y-3 border-t border-stone-100 pt-4">
+                      <div className="mt-4 space-y-3 border-t border-[var(--bm-border-subtle)] pt-4">
                         <FieldWrapper
                           label={
                             isArabic
@@ -797,6 +796,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                           <Button
                             type="button"
                             variant="primary"
+                            size="sm"
                             disabled={busy}
                             onClick={() =>
                               void handleResolveConflict(conflict, 'resolved_accept_client')
@@ -807,6 +807,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                           <Button
                             type="button"
                             variant="secondary"
+                            size="sm"
                             disabled={busy}
                             onClick={() =>
                               void handleResolveConflict(conflict, 'resolved_keep_server')
@@ -817,6 +818,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                           <Button
                             type="button"
                             variant="secondary"
+                            size="sm"
                             disabled={busy}
                             onClick={() =>
                               void handleResolveConflict(conflict, 'resolved_manual_adjustment')
@@ -827,6 +829,7 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                           <Button
                             type="button"
                             variant="ghost"
+                            size="sm"
                             disabled={busy}
                             onClick={() => void handleResolveConflict(conflict, 'rejected')}
                           >
@@ -835,22 +838,22 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                         </div>
                       </div>
                     ) : (
-                      <p className="mt-3 text-xs text-stone-500">
+                      <p className="mt-3 text-xs text-[var(--bm-fg-muted)]">
                         {isArabic
                           ? 'حل التعارضات متاح لمالك المؤسسة ومدير المخبز فقط (sync:resolve).'
                           : 'Only Organization Owner or Bakery Manager can resolve conflicts.'}
                       </p>
                     )
                   ) : (
-                    <div className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                    <AlertBanner tone="success" className="mt-3">
                       <strong>{isArabic ? 'قرار الحل:' : 'Resolution:'}</strong>{' '}
                       {conflict.resolution_notes ?? '—'}
                       {conflict.resolved_at && (
-                        <span className="ms-2 text-emerald-700">
+                        <span className="ms-2 opacity-80">
                           ({formatKhartoumDateTime(conflict.resolved_at, locale)})
                         </span>
                       )}
-                    </div>
+                    </AlertBanner>
                   )}
                 </Card>
               );
@@ -865,16 +868,20 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
           <Card
             title={isArabic ? 'حالة التخزين المحلي وIndexedDB' : 'IndexedDB & Storage Health'}
           >
-            <dl className="divide-y divide-stone-100 text-xs">
-              <div className="flex justify-between py-2.5">
-                <dt className="text-stone-500">{isArabic ? 'قاعدة البيانات المحلية' : 'Local DB'}</dt>
-                <dd className="font-mono font-semibold text-stone-900">
+            <dl className="divide-y divide-[var(--bm-border-subtle)] text-xs">
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[var(--bm-fg-muted)]">
+                  {isArabic ? 'قاعدة البيانات المحلية' : 'Local DB'}
+                </dt>
+                <dd className="font-mono font-semibold text-[var(--bm-fg)]">
                   {dbStatus ? `${dbStatus.databaseName} (v${dbStatus.schemaVersion})` : '—'}
                 </dd>
               </div>
-              <div className="flex justify-between py-2.5">
-                <dt className="text-stone-500">{isArabic ? 'حماية عدم مسح البيانات' : 'Persistent Storage'}</dt>
-                <dd className="font-semibold text-stone-900">
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[var(--bm-fg-muted)]">
+                  {isArabic ? 'حماية عدم مسح البيانات' : 'Persistent Storage'}
+                </dt>
+                <dd className="font-semibold text-[var(--bm-fg)]">
                   {dbStatus?.isPersistentStorageGranted
                     ? isArabic
                       ? 'مفعّل (navigator.storage.persist)'
@@ -884,31 +891,37 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
                       : 'Not guaranteed — install PWA'}
                 </dd>
               </div>
-              <div className="flex justify-between py-2.5">
-                <dt className="text-stone-500">{isArabic ? 'منع تداخل التبويبات' : 'Cross-Tab Mutex'}</dt>
-                <dd className="font-semibold text-stone-900">
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[var(--bm-fg-muted)]">
+                  {isArabic ? 'منع تداخل التبويبات' : 'Cross-Tab Mutex'}
+                </dt>
+                <dd className="font-semibold text-[var(--bm-fg)]">
                   {syncState.supportsWebLocks ? 'Web Locks API' : 'In-Memory Lock'}
                 </dd>
               </div>
-              <div className="flex justify-between py-2.5">
-                <dt className="text-stone-500">{isArabic ? 'حالة الشبكة الفعلية' : 'Effective Network'}</dt>
-                <dd className="inline-flex items-center gap-1.5 font-semibold text-stone-900">
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[var(--bm-fg-muted)]">
+                  {isArabic ? 'حالة الشبكة الفعلية' : 'Effective Network'}
+                </dt>
+                <dd className="inline-flex items-center gap-1.5 font-semibold text-[var(--bm-fg)]">
                   {networkStatus.isEffectiveOnline ? (
                     <>
-                      <Cloud className="h-3.5 w-3.5 text-emerald-700" />
+                      <Cloud className="h-3.5 w-3.5 text-[var(--bm-success-fg)]" />
                       {isArabic ? 'متصل' : 'Online'}
                     </>
                   ) : (
                     <>
-                      <CloudOff className="h-3.5 w-3.5 text-amber-800" />
+                      <CloudOff className="h-3.5 w-3.5 text-[var(--bm-warning-fg)]" />
                       {isArabic ? 'غير متصل' : 'Offline'}
                     </>
                   )}
                 </dd>
               </div>
-              <div className="flex justify-between py-2.5">
-                <dt className="text-stone-500">{isArabic ? 'وضع التثبيت (PWA)' : 'PWA Mode'}</dt>
-                <dd className="font-semibold text-stone-900">
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[var(--bm-fg-muted)]">
+                  {isArabic ? 'وضع التثبيت (PWA)' : 'PWA Mode'}
+                </dt>
+                <dd className="font-semibold text-[var(--bm-fg)]">
                   {pwaState.isStandalone
                     ? isArabic
                       ? 'مثبّت (Standalone)'
@@ -929,46 +942,60 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
             title={isArabic ? 'لقطة التسعير والجهاز المخزّنة محلياً' : 'Cached POS Bootstrap Snapshot'}
           >
             {posCache ? (
-              <dl className="divide-y divide-stone-100 text-xs">
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-stone-500">{isArabic ? 'الفرع المخزّن' : 'Cached Branch'}</dt>
-                  <dd className="font-semibold text-stone-900">
+              <dl className="divide-y divide-[var(--bm-border-subtle)] text-xs">
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'الفرع المخزّن' : 'Cached Branch'}
+                  </dt>
+                  <dd className="font-semibold text-[var(--bm-fg)]">
                     {posCache.branch_name} ({posCache.branch_code})
                   </dd>
                 </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-stone-500">{isArabic ? 'رمز الجهاز' : 'Device Code'}</dt>
-                  <dd className="font-mono font-semibold text-stone-900">{posCache.device_code}</dd>
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'رمز الجهاز' : 'Device Code'}
+                  </dt>
+                  <dd className="font-mono font-semibold text-[var(--bm-fg)]">
+                    {posCache.device_code}
+                  </dd>
                 </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-stone-500">{isArabic ? 'سعر العيش البلدي المخزّن' : 'Cached Loaf Price'}</dt>
-                  <dd className="font-bold text-amber-900 tabular-nums">
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'سعر العيش البلدي المخزّن' : 'Cached Loaf Price'}
+                  </dt>
+                  <dd className="font-mono font-bold text-[var(--bm-accent-text)] tabular-nums">
                     {formatSdg(posCache.unit_price_sdg)}
                   </dd>
                 </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-stone-500">{isArabic ? 'نافذة سماح السعر أوفلاين' : 'Offline Price Grace'}</dt>
-                  <dd className="font-semibold text-stone-900 tabular-nums">
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'نافذة سماح السعر أوفلاين' : 'Offline Price Grace'}
+                  </dt>
+                  <dd className="font-semibold text-[var(--bm-fg)] tabular-nums">
                     {posCache.price_offline_grace_hours} {isArabic ? 'ساعة' : 'hours'}
                   </dd>
                 </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-stone-500">{isArabic ? 'آخر تحديث للنسخة المحلية' : 'Snapshot Updated'}</dt>
-                  <dd className="text-stone-700">
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'آخر تحديث للنسخة المحلية' : 'Snapshot Updated'}
+                  </dt>
+                  <dd className="text-[var(--bm-fg-muted)]">
                     {formatKhartoumDateTime(posCache.cached_at, locale)}
                   </dd>
                 </div>
                 {provisionedExpiry && (
-                  <div className="flex justify-between py-2.5">
-                    <dt className="text-stone-500">{isArabic ? 'انتهاء صلاحية PIN المحلي' : 'Offline PIN Expiry'}</dt>
-                    <dd className="text-stone-700">
+                  <div className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-[var(--bm-fg-muted)]">
+                      {isArabic ? 'انتهاء صلاحية PIN المحلي' : 'Offline PIN Expiry'}
+                    </dt>
+                    <dd className="text-[var(--bm-fg-muted)]">
                       {formatKhartoumDateTime(provisionedExpiry, locale)}
                     </dd>
                   </div>
                 )}
               </dl>
             ) : (
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-[var(--bm-fg-muted)]">
                 {isArabic
                   ? 'افتح شاشة نقطة البيع POS مرة واحدة أثناء الاتصال ليتم حفظ بيانات الفرع والسعر المعتمد تلقائياً.'
                   : 'Open Fast POS once while online to automatically cache branch settings and approved loaf pricing.'}

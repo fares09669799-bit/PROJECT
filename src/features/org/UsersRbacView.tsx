@@ -235,7 +235,7 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
       )}
 
       {canManageUsers && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <Card
             title={isArabic ? 'إنشاء حساب موظف (Edge Function)' : 'Create Staff Account'}
             subtitle={
@@ -274,10 +274,11 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    dir="ltr"
                   />
                 </FieldWrapper>
                 <FieldWrapper label={isArabic ? 'رقم الهاتف' : 'Phone'}>
-                  <TextInput value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <TextInput value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
                 </FieldWrapper>
               </div>
 
@@ -292,7 +293,7 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
               </FieldWrapper>
 
               {roleCode === 'bakery_manager' ? (
-                <div className="space-y-2 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs">
+                <div className="space-y-2 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs">
                   <p className="font-semibold text-[var(--bm-fg)]">
                     {isArabic ? 'تفويض المخابز:' : 'Delegate Bakeries:'}
                   </p>
@@ -315,6 +316,7 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
                             onChange={() =>
                               setSelectedBakeryIds((prev) => toggleId(prev, b.id))
                             }
+                            className="h-4 w-4 rounded accent-[var(--bm-accent)]"
                           />
                           <span>{b.name}</span>
                         </label>
@@ -323,7 +325,7 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
                   )}
                 </div>
               ) : (
-                <div className="space-y-2 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs">
+                <div className="space-y-2 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs">
                   <p className="font-semibold text-[var(--bm-fg)]">
                     {isArabic ? 'تعيين الفروع:' : 'Assign Branches:'}
                   </p>
@@ -346,6 +348,7 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
                             onChange={() =>
                               setSelectedBranchIds((prev) => toggleId(prev, br.id))
                             }
+                            className="h-4 w-4 rounded accent-[var(--bm-accent)]"
                           />
                           <span>{br.name}</span>
                         </label>
@@ -457,20 +460,21 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
       <Card
         title={isArabic ? 'دليل المستخدمين والعضويات' : 'Staff & Role Directory'}
         subtitle={loading ? (isArabic ? 'جاري التحميل...' : 'Loading...') : undefined}
+        noPadding
       >
-        <div className="space-y-3">
+        <div className="divide-y divide-[var(--bm-border-subtle)]">
           {members.map((m) => (
             <div
               key={m.orgMembership.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3.5 text-sm"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors hover:bg-[var(--bm-surface-subtle)]"
             >
               <div>
-                <p className="font-bold text-[var(--bm-fg)]">
-                  {m.profile.full_name}{' '}
-                  <Badge tone={m.orgMembership.status === 'active' ? 'success' : 'danger'}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-[var(--bm-fg)]">{m.profile.full_name}</p>
+                  <Badge tone={m.orgMembership.status === 'active' ? 'success' : 'danger'} dot>
                     {m.role.name_ar} · {m.orgMembership.status}
                   </Badge>
-                </p>
+                </div>
                 <p className="mt-0.5 font-mono text-xs text-[var(--bm-fg-muted)]">
                   {m.profile.email ?? '—'} · {m.profile.phone ?? '—'}
                 </p>
@@ -493,7 +497,11 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
               </div>
 
               {canManageUsers && m.role.code !== 'organization_owner' && (
-                <Button variant="secondary" onClick={() => void handleToggleMemberStatus(m)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleToggleMemberStatus(m)}
+                >
                   {m.orgMembership.status === 'active'
                     ? isArabic
                       ? 'إيقاف العضوية'
