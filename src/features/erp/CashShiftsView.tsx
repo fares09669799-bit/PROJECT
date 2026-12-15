@@ -12,9 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import { BranchSelector } from '../../components/erp/BranchSelector';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
+import { KpiCard } from '../../components/ui/KpiCard';
 import {
   computeCashShiftVariance,
   computeExpectedCashFromLedger,
@@ -556,61 +558,43 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
       />
 
       {isOfflineMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-950">
+        <AlertBanner tone="warning">
           <span className="inline-flex items-center gap-2 font-semibold">
-            <CloudOff className="h-4 w-4 shrink-0 text-amber-800" />
+            <CloudOff aria-hidden="true" className="h-4 w-4 shrink-0" />
             {isArabic
               ? 'وضع الصندوق المحلي (Offline Shift Chaining): يمكنك إغلاق الوردية الحالية وفتح الوردية التالية مباشرة دون إنترنت.'
               : 'Offline Shift Chaining active: you can close the current shift and immediately open the next shift offline.'}
           </span>
-        </div>
+        </AlertBanner>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'الرصيد الافتتاحي للوردية' : 'Shift Opening Cash'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">
-            {formatSdg(openSession?.opening_cash ?? 0)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'النقد المتوقع بالصندوق (من الدفتر)' : 'Expected Drawer Cash'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-amber-900 tabular-nums">
-            {formatSdg(expectedCash)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'تحويلات بنكك (خارج الصندوق)' : 'Bank Transfers (Non-Cash)'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">
-            {formatSdg(sessionBankTransfersTotal)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'طلبات موافقة معلّقة' : 'Pending Approvals'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">
-            {pendingApprovals.length}
-          </p>
-        </Card>
+        <KpiCard
+          label={isArabic ? 'الرصيد الافتتاحي للوردية' : 'Shift Opening Cash'}
+          value={formatSdg(openSession?.opening_cash ?? 0)}
+          tone="neutral"
+        />
+        <KpiCard
+          label={isArabic ? 'النقد المتوقع بالصندوق (من الدفتر)' : 'Expected Drawer Cash'}
+          value={formatSdg(expectedCash)}
+          tone="accent"
+        />
+        <KpiCard
+          label={isArabic ? 'تحويلات بنكك (خارج الصندوق)' : 'Bank Transfers (Non-Cash)'}
+          value={formatSdg(sessionBankTransfersTotal)}
+          tone="neutral"
+        />
+        <KpiCard
+          label={isArabic ? 'طلبات موافقة معلّقة' : 'Pending Approvals'}
+          value={pendingApprovals.length}
+          tone={pendingApprovals.length > 0 ? 'warning' : 'neutral'}
+        />
       </div>
 
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

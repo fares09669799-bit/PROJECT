@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { Globe, KeyRound, Lock, Mail, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
@@ -8,13 +11,21 @@ import type { AppLocale } from '../../types/common';
 
 interface AuthPageProps {
   locale: AppLocale;
+  resolvedTheme: 'light' | 'dark';
   isOnline: boolean;
   onToggleLocale: () => void;
+  onToggleTheme: () => void;
 }
 
 type AuthTab = 'login' | 'owner-signup' | 'offline-pin';
 
-export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
+export function AuthPage({
+  locale,
+  resolvedTheme,
+  isOnline,
+  onToggleLocale,
+  onToggleTheme,
+}: AuthPageProps) {
   const {
     hasProvisionedOfflineDevice,
     signInWithEmail,
@@ -100,39 +111,71 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-amber-50/60 p-4">
-      <div className="w-full max-w-md space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <img src="/icons/icon.svg" alt="BakeManager" className="h-10 w-10 rounded-xl bg-amber-100 p-1" />
-            <div>
-              <h1 className="text-lg font-bold text-stone-900">BakeManager V2.0</h1>
-              <p className="text-xs text-stone-500">
-                {isArabic ? 'منصة إدارة المخابز البلدية · SDG' : 'Municipal Bakery ERP/POS · SDG'}
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bm-bg)] p-4 sm:p-6">
+      <div className="w-full max-w-[440px] space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <img
+              src="/icons/icon.svg"
+              alt="BakeManager"
+              width={42}
+              height={42}
+              className="h-10 w-10 shrink-0 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-1.5"
+            />
+            <div className="min-w-0">
+              <h1 translate="no" className="text-lg font-bold tracking-tight text-[var(--bm-fg)]">
+                BakeManager V2.0
+              </h1>
+              <p className="text-xs text-[var(--bm-fg-muted)]">
+                {isArabic ? 'منصة إدارة المخابز البلدية · SDG' : 'Enterprise Bakery ERP/POS · SDG'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600">
-              <span
-                className={`h-2 w-2 rounded-full ${isOnline ? 'bg-emerald-600' : 'bg-rose-600'}`}
-              />
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Badge tone={isOnline ? 'success' : 'danger'} dot>
               {isOnline ? (isArabic ? 'متصل' : 'Online') : isArabic ? 'غير متصل' : 'Offline'}
-            </span>
-            <Button variant="ghost" onClick={onToggleLocale}>
-              {isArabic ? 'EN' : 'عربي'}
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggleTheme}
+              aria-label={
+                resolvedTheme === 'dark'
+                  ? isArabic
+                    ? 'التبديل إلى الوضع الفاتح'
+                    : 'Switch to light mode'
+                  : isArabic
+                    ? 'التبديل إلى الوضع الداكن'
+                    : 'Switch to dark mode'
+              }
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent-text)]" />
+              ) : (
+                <Moon aria-hidden="true" className="h-4 w-4" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggleLocale}
+              aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
+            >
+              <Globe aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>{isArabic ? 'EN' : 'عربي'}</span>
             </Button>
           </div>
-        </div>
+        </header>
 
         {!envConfig.isSupabaseConfigured && import.meta.env.DEV && (
-          <Card className="border-amber-300/80 bg-amber-50/70">
+          <Card className="border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)]">
             <div className="space-y-3">
               <div>
-                <p className="text-sm font-bold text-stone-900">
+                <p className="text-sm font-bold text-[var(--bm-fg)]">
                   {isArabic ? 'معاينة التطوير المحلية (بدون Supabase)' : 'Local Dev Preview (No Supabase)'}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                <p className="mt-1 text-xs leading-relaxed text-[var(--bm-fg-muted)]">
                   {isArabic
                     ? 'متاح في وضع التطوير المحلي فقط عند غياب متغيرات بيئة Supabase.'
                     : 'Available only in local development builds when Supabase env vars are unset.'}
@@ -149,40 +192,49 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
             </div>
           </Card>
         )}
+
         {!envConfig.isSupabaseConfigured && import.meta.env.PROD && (
-          <Card className="border-rose-300 bg-rose-50">
-            <p className="text-xs font-semibold text-rose-900">
-              {isArabic
-                ? 'إعدادات الاتصال بقاعدة البيانات (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) غير مهيأة في بيئة الإنتاج.'
-                : 'Supabase connection environment variables are not configured for production.'}
-            </p>
-          </Card>
+          <AlertBanner tone="error">
+            {isArabic
+              ? 'إعدادات الاتصال بقاعدة البيانات (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) غير مهيأة في بيئة الإنتاج.'
+              : 'Supabase connection environment variables are not configured for production.'}
+          </AlertBanner>
         )}
 
         <Card>
-          <div className="mb-5 flex gap-1.5 rounded-xl bg-amber-50 p-1 text-xs font-semibold">
+          <div
+            role="tablist"
+            aria-label={isArabic ? 'خيارات تسجيل الدخول' : 'Authentication options'}
+            className="mb-5 grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--bm-border-subtle)] bg-[var(--bm-surface-subtle)] p-1 text-xs font-semibold sm:flex"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={tab === 'login'}
               onClick={() => {
                 setTab('login');
                 setMessage(null);
               }}
-              className={`flex-1 rounded-lg px-3 py-2 transition-colors ${
-                tab === 'login' ? 'bg-amber-800 text-white' : 'text-stone-700 hover:bg-amber-100'
+              className={`min-h-9 flex-1 cursor-pointer rounded-lg px-3 py-2 transition-[background-color,color] duration-150 ${
+                tab === 'login'
+                  ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
               }`}
             >
               {isArabic ? 'تسجيل الدخول' : 'Sign In'}
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={tab === 'owner-signup'}
               onClick={() => {
                 setTab('owner-signup');
                 setMessage(null);
               }}
-              className={`flex-1 rounded-lg px-3 py-2 transition-colors ${
+              className={`min-h-9 flex-1 cursor-pointer rounded-lg px-3 py-2 transition-[background-color,color] duration-150 ${
                 tab === 'owner-signup'
-                  ? 'bg-amber-800 text-white'
-                  : 'text-stone-700 hover:bg-amber-100'
+                  ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
               }`}
             >
               {isArabic ? 'حساب مالك جديد' : 'Owner Sign Up'}
@@ -190,14 +242,16 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
             {hasProvisionedOfflineDevice && (
               <button
                 type="button"
+                role="tab"
+                aria-selected={tab === 'offline-pin'}
                 onClick={() => {
                   setTab('offline-pin');
                   setMessage(null);
                 }}
-                className={`flex-1 rounded-lg px-3 py-2 transition-colors ${
+                className={`col-span-2 min-h-9 flex-1 cursor-pointer rounded-lg px-3 py-2 transition-[background-color,color] duration-150 sm:col-span-1 ${
                   tab === 'offline-pin'
-                    ? 'bg-amber-800 text-white'
-                    : 'text-stone-700 hover:bg-amber-100'
+                    ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] shadow-[var(--bm-shadow-xs)]'
+                    : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
                 }`}
               >
                 {isArabic ? 'دخول Offline PIN' : 'Offline PIN'}
@@ -206,15 +260,12 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
           </div>
 
           {(message || authError) && (
-            <div
-              className={`mb-4 rounded-xl border px-3.5 py-2.5 text-xs ${
-                message?.tone === 'success'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-rose-200 bg-rose-50 text-rose-900'
-              }`}
+            <AlertBanner
+              tone={message?.tone === 'success' ? 'success' : 'error'}
+              className="mb-4"
             >
               {message?.text ?? authError}
-            </div>
+            </AlertBanner>
           )}
 
           {tab === 'login' && (
@@ -222,16 +273,19 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
               <FieldWrapper label={isArabic ? 'البريد الإلكتروني' : 'Email'}>
                 <TextInput
                   type="email"
+                  name="email"
                   required
+                  spellCheck={false}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@bakery.sd"
+                  placeholder="name@bakery.sd…"
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'كلمة المرور' : 'Password'}>
                 <TextInput
                   type="password"
+                  name="password"
                   required
                   autoComplete="current-password"
                   value={password}
@@ -239,17 +293,18 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
                   placeholder="••••••••"
                 />
               </FieldWrapper>
-              <Button type="submit" disabled={busy || !isOnline} className="w-full">
+              <Button type="submit" size="lg" disabled={busy || !isOnline} className="w-full">
+                <Mail aria-hidden="true" className="h-4 w-4" />
                 {busy
                   ? isArabic
-                    ? 'جاري التحقق...'
-                    : 'Signing in...'
+                    ? 'جاري التحقق…'
+                    : 'Signing in…'
                   : isArabic
                     ? 'دخول إلى المنصة'
                     : 'Sign In'}
               </Button>
               {!isOnline && (
-                <p className="text-center text-xs text-rose-700">
+                <p className="text-center text-xs font-medium text-[var(--bm-danger-fg)]">
                   {isArabic
                     ? 'يلزم الاتصال بالإنترنت لتسجيل الدخول بالبريد؛ استخدم Offline PIN إذا كان الجهاز مهيأً.'
                     : 'Internet connection required for email login; use Offline PIN if provisioned.'}
@@ -260,53 +315,69 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
 
           {tab === 'owner-signup' && (
             <form onSubmit={(e) => void handleSignup(e)} className="space-y-3.5">
-              <p className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-950">
-                {isArabic
-                  ? 'حسابات المدراء والبنكجية يتم إنشاؤها حصراً من لوحة المالك عبر Edge Function بعد تأسيس المؤسسة.'
-                  : 'Staff accounts (Bakery/Branch Managers & Cashiers) are created by the Owner inside the Organization.'}
-              </p>
+              <div className="flex items-start gap-2 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-3 text-xs leading-relaxed text-[var(--bm-accent-text)]">
+                <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  {isArabic
+                    ? 'حسابات المدراء والبنكجية يتم إنشاؤها حصراً من لوحة المالك عبر Edge Function بعد تأسيس المؤسسة.'
+                    : 'Staff accounts (Bakery/Branch Managers & Cashiers) are created by the Owner inside the Organization.'}
+                </span>
+              </div>
               <FieldWrapper label={isArabic ? 'الاسم الكامل للمالك' : 'Owner Full Name'}>
                 <TextInput
                   type="text"
+                  name="fullName"
                   required
                   minLength={2}
+                  autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder={isArabic ? 'مثال: أحمد محمد حسن' : 'Full name'}
+                  placeholder={isArabic ? 'مثال: أحمد محمد حسن…' : 'Full name…'}
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'رقم الهاتف' : 'Phone'}>
                 <TextInput
                   type="tel"
+                  name="phone"
+                  autoComplete="tel"
+                  dir="ltr"
+                  className={isArabic ? 'text-end' : 'text-start'}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+249..."
+                  placeholder="+249…"
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'البريد الإلكتروني' : 'Email'}>
                 <TextInput
                   type="email"
+                  name="email"
                   required
+                  spellCheck={false}
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="owner@bakery.sd"
+                  placeholder="owner@bakery.sd…"
                 />
               </FieldWrapper>
-              <FieldWrapper label={isArabic ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (min 8 chars)'}>
+              <FieldWrapper
+                label={isArabic ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (min 8 chars)'}
+              >
                 <TextInput
                   type="password"
+                  name="newPassword"
                   required
                   minLength={8}
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                 />
               </FieldWrapper>
-              <Button type="submit" disabled={busy || !isOnline} className="w-full">
+              <Button type="submit" size="lg" disabled={busy || !isOnline} className="w-full">
                 {busy
                   ? isArabic
-                    ? 'جاري إنشاء الحساب...'
-                    : 'Creating Account...'
+                    ? 'جاري إنشاء الحساب…'
+                    : 'Creating Account…'
                   : isArabic
                     ? 'إنشاء حساب المالك'
                     : 'Create Owner Account'}
@@ -316,27 +387,33 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
 
           {tab === 'offline-pin' && hasProvisionedOfflineDevice && (
             <form onSubmit={(e) => void handleOfflinePin(e)} className="space-y-4">
-              <p className="text-xs text-stone-600">
-                {isArabic
-                  ? 'أدخل رمز Offline PIN المسجل مسبقاً لهذا الجهاز لفتح الصلاحيات المحلية.'
-                  : 'Enter the pre-configured Offline PIN for this provisioned device.'}
-              </p>
+              <div className="flex items-start gap-2 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--bm-fg-muted)]">
+                <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  {isArabic
+                    ? 'أدخل رمز Offline PIN المسجل مسبقاً لهذا الجهاز لفتح الصلاحيات المحلية.'
+                    : 'Enter the pre-configured Offline PIN for this provisioned device.'}
+                </span>
+              </div>
               <FieldWrapper label={isArabic ? 'رمز PIN المحلي (4–8 أرقام)' : 'Offline PIN (4-8 digits)'}>
                 <TextInput
                   type="password"
+                  name="pin"
                   inputMode="numeric"
                   pattern="\d{4,8}"
+                  autoComplete="off"
                   required
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   placeholder="••••"
                 />
               </FieldWrapper>
-              <Button type="submit" disabled={busy} className="w-full">
+              <Button type="submit" size="lg" disabled={busy} className="w-full">
+                <KeyRound aria-hidden="true" className="h-4 w-4" />
                 {busy
                   ? isArabic
-                    ? 'جاري التحقق...'
-                    : 'Verifying...'
+                    ? 'جاري التحقق…'
+                    : 'Verifying…'
                   : isArabic
                     ? 'فتح الجلسة المحلية'
                     : 'Unlock Offline Session'}
@@ -344,6 +421,12 @@ export function AuthPage({ locale, isOnline, onToggleLocale }: AuthPageProps) {
             </form>
           )}
         </Card>
+
+        <p className="text-center text-[11px] text-[var(--bm-fg-subtle)]">
+          {isArabic
+            ? 'عزل كامل بالصلاحيات Supabase RLS · توقيت الخرطوم · العملة SDG'
+            : 'Protected by Supabase RLS · Africa/Khartoum · SDG Currency'}
+        </p>
       </div>
     </div>
   );

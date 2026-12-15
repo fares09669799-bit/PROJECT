@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Download, Globe, Lock, LogOut, RefreshCw, Share, X } from 'lucide-react';
+import {
+  Download,
+  Globe,
+  Lock,
+  LogOut,
+  Menu,
+  Moon,
+  RefreshCw,
+  Share,
+  Sun,
+  X,
+} from 'lucide-react';
 import { APP_CONFIG } from '../../config/app.config';
 import { outboxService, subscribeOutboxChanges } from '../../services/offline/outbox';
 import type { AppLocale } from '../../types/common';
@@ -9,25 +20,31 @@ import { Button } from '../ui/Button';
 
 interface TopBarProps {
   locale: AppLocale;
+  resolvedTheme: 'light' | 'dark';
   activeTitle: string;
   networkStatus: NetworkStatusSnapshot;
   pwaState: PwaInstallState;
   userName: string;
   roleLabelAr: string;
   isOfflineUnlocked: boolean;
+  onOpenMenu: () => void;
   onToggleLocale: () => void;
+  onToggleTheme: () => void;
   onSignOutOrLock: () => void;
 }
 
 export function TopBar({
   locale,
+  resolvedTheme,
   activeTitle,
   networkStatus,
   pwaState,
   userName,
   roleLabelAr,
   isOfflineUnlocked,
+  onOpenMenu,
   onToggleLocale,
+  onToggleTheme,
   onSignOutOrLock,
 }: TopBarProps) {
   const isArabic = locale === 'ar';
@@ -52,95 +69,159 @@ export function TopBar({
     };
   }, []);
 
+  useEffect(() => {
+    if (!showIosGuide) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowIosGuide(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showIosGuide]);
+
   const isEffectiveOnline = networkStatus.isEffectiveOnline && !isOfflineUnlocked;
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 py-2.5 backdrop-blur-xs sm:px-6">
-        <div className="min-w-0">
-          <h1 className="truncate text-base font-bold text-stone-900">{activeTitle}</h1>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500">
-            <span className="inline-flex items-center gap-1.5 font-medium text-stone-700">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isEffectiveOnline ? 'bg-emerald-600' : 'bg-amber-600'
-                }`}
-              />
-              {isEffectiveOnline
-                ? isArabic
-                  ? 'متصل'
-                  : 'Online'
-                : networkStatus.isSimulatedOffline
+      <header className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-3 border-b border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-4 py-2.5 backdrop-blur-sm sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-label={isArabic ? 'فتح قائمة التنقل' : 'Open navigation menu'}
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] text-[var(--bm-fg)] hover:bg-[var(--bm-surface-hover)] lg:hidden"
+          >
+            <Menu aria-hidden="true" className="h-4 w-4" />
+          </button>
+
+          <div className="min-w-0">
+            <h1 className="bm-heading-balance truncate text-sm font-bold text-[var(--bm-fg)] sm:text-base">
+              {activeTitle}
+            </h1>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--bm-fg-muted)]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--bm-fg)]">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    isEffectiveOnline ? 'bg-[var(--bm-success-dot)]' : 'bg-[var(--bm-warning-dot)]'
+                  }`}
+                />
+                {isEffectiveOnline
                   ? isArabic
-                    ? 'محلي (محاكاة انقطاع)'
-                    : 'Offline (Simulated)'
-                  : isArabic
-                    ? 'عمل محلي دون إنترنت'
-                    : 'Offline Mode'}
-            </span>
-            {pendingOutboxCount > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-semibold text-amber-800 tabular-nums">
-                  {isArabic
-                    ? `${pendingOutboxCount} بانتظار المزامنة`
-                    : `${pendingOutboxCount} pending sync`}
-                </span>
-              </>
-            )}
-            <span aria-hidden="true">·</span>
-            <span className="truncate">{roleLabelAr}</span>
-            {userName && (
-              <>
-                <span aria-hidden="true" className="hidden sm:inline">
-                  ·
-                </span>
-                <span className="hidden truncate sm:inline">{userName}</span>
-              </>
-            )}
-            <span aria-hidden="true" className="hidden md:inline">
-              ·
-            </span>
-            <span className="hidden font-medium text-stone-600 md:inline">
-              {APP_CONFIG.currency}
-            </span>
+                    ? 'متصل'
+                    : 'Online'
+                  : networkStatus.isSimulatedOffline
+                    ? isArabic
+                      ? 'محلي (محاكاة انقطاع)'
+                      : 'Offline (Simulated)'
+                    : isArabic
+                      ? 'عمل محلي دون إنترنت'
+                      : 'Offline Mode'}
+              </span>
+              {pendingOutboxCount > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-bold text-[var(--bm-accent-text)] tabular-nums">
+                    {isArabic
+                      ? `${pendingOutboxCount} بانتظار المزامنة`
+                      : `${pendingOutboxCount} pending sync`}
+                  </span>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{roleLabelAr}</span>
+              {userName && (
+                <>
+                  <span aria-hidden="true" className="hidden sm:inline">
+                    ·
+                  </span>
+                  <span className="hidden truncate sm:inline">{userName}</span>
+                </>
+              )}
+              <span aria-hidden="true" className="hidden md:inline">
+                ·
+              </span>
+              <span translate="no" className="hidden font-semibold text-[var(--bm-fg)] md:inline">
+                {APP_CONFIG.currency}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {!pwaState.isStandalone && pwaState.isInstallable && (
-            <Button variant="secondary" onClick={() => void pwaState.promptInstall()}>
-              <Download className="h-3.5 w-3.5" />
+            <Button variant="secondary" size="sm" onClick={() => void pwaState.promptInstall()}>
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{isArabic ? 'تثبيت' : 'Install'}</span>
             </Button>
           )}
           {!pwaState.isStandalone && !pwaState.isInstallable && pwaState.isIOS && (
-            <Button variant="secondary" onClick={() => setShowIosGuide(true)}>
-              <Share className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
-                {isArabic ? 'تثبيت iOS' : 'Install iOS'}
-              </span>
+            <Button variant="secondary" size="sm" onClick={() => setShowIosGuide(true)}>
+              <Share aria-hidden="true" className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{isArabic ? 'تثبيت iOS' : 'Install iOS'}</span>
             </Button>
           )}
           {pwaState.needsRefresh && (
-            <Button variant="primary" onClick={() => void pwaState.updateServiceWorker()}>
-              <RefreshCw className="h-3.5 w-3.5" />
+            <Button variant="primary" size="sm" onClick={() => void pwaState.updateServiceWorker()}>
+              <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
               <span>{isArabic ? 'تحديث' : 'Update'}</span>
             </Button>
           )}
           <Button
             variant="ghost"
-            onClick={onToggleLocale}
-            aria-label={isArabic ? 'Switch language' : 'تبديل اللغة'}
+            size="sm"
+            onClick={onToggleTheme}
+            aria-label={
+              resolvedTheme === 'dark'
+                ? isArabic
+                  ? 'التبديل إلى الوضع الفاتح'
+                  : 'Switch to light mode'
+                : isArabic
+                  ? 'التبديل إلى الوضع الداكن'
+                  : 'Switch to dark mode'
+            }
+            title={
+              resolvedTheme === 'dark'
+                ? isArabic
+                  ? 'الوضع الفاتح'
+                  : 'Light Mode'
+                : isArabic
+                  ? 'الوضع الداكن'
+                  : 'Dark Mode'
+            }
           >
-            <Globe className="h-3.5 w-3.5" />
+            {resolvedTheme === 'dark' ? (
+              <Sun aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent-text)]" />
+            ) : (
+              <Moon aria-hidden="true" className="h-4 w-4" />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleLocale}
+            aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
+          >
+            <Globe aria-hidden="true" className="h-3.5 w-3.5" />
             <span>{isArabic ? 'EN' : 'عربي'}</span>
           </Button>
-          <Button variant="secondary" onClick={onSignOutOrLock}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onSignOutOrLock}
+            aria-label={
+              isOfflineUnlocked
+                ? isArabic
+                  ? 'قفل الجلسة المحلية'
+                  : 'Lock Offline Session'
+                : isArabic
+                  ? 'تسجيل الخروج'
+                  : 'Sign Out'
+            }
+          >
             {isOfflineUnlocked ? (
-              <Lock className="h-3.5 w-3.5" />
+              <Lock aria-hidden="true" className="h-3.5 w-3.5" />
             ) : (
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
             )}
             <span className="hidden sm:inline">
               {isOfflineUnlocked
@@ -156,22 +237,27 @@ export function TopBar({
       </header>
 
       {showIosGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-5 shadow-lg">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h2 className="text-sm font-bold text-stone-900">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isArabic ? 'تثبيت BakeManager على iPhone و iPad' : 'Install on iPhone / iPad'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bm-scrim)] p-4 backdrop-blur-[2px] overscroll-contain"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-5 shadow-[var(--bm-shadow-lg)]">
+            <div className="flex items-center justify-between border-b border-[var(--bm-border-subtle)] pb-3">
+              <h2 className="text-sm font-bold text-[var(--bm-fg)]">
                 {isArabic ? 'تثبيت BakeManager على iPhone / iPad' : 'Install on iPhone / iPad'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowIosGuide(false)}
-                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]"
                 aria-label={isArabic ? 'إغلاق' : 'Close'}
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
-            <ol className="mt-4 list-decimal space-y-2.5 ps-5 text-xs leading-relaxed text-stone-700">
+            <ol className="mt-4 list-decimal space-y-2.5 ps-5 text-xs leading-relaxed text-[var(--bm-fg-muted)]">
               <li>
                 {isArabic
                   ? 'اضغط على أيقونة المشاركة (Share) أسفل متصفح Safari.'

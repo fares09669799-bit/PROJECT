@@ -72,7 +72,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={isArabic ? 'التنقل السريع' : 'Mobile Navigation'}
-      className="fixed inset-x-0 bottom-0 z-20 flex snap-x gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-1.5 py-1 backdrop-blur-xs md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex snap-x gap-1 overflow-x-auto border-t border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
     >
       {items.map((item) => {
         const isActive = item.id === activeSection;
@@ -82,12 +82,15 @@ export function MobileBottomNav({
           <button
             key={item.id}
             type="button"
+            aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelectSection(item.id)}
-            className={`flex min-h-11 min-w-[72px] shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1 text-center text-[11px] font-semibold transition-colors ${
-              isActive ? 'bg-amber-800 text-white' : 'text-stone-600 hover:bg-stone-100'
+            className={`flex min-h-11 min-w-[70px] shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 ${
+              isActive
+                ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)]'
+                : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
             }`}
           >
-            <Icon className="h-4 w-4 shrink-0" />
+            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="max-w-full truncate">{isArabic ? shortLabel.ar : shortLabel.en}</span>
           </button>
         );

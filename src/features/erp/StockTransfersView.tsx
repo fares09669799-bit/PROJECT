@@ -9,10 +9,12 @@ import {
   Send,
   Trash2,
 } from 'lucide-react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FieldWrapper } from '../../components/ui/Field';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { computeTransferDiscrepancy } from '../../domain/reportingEngine';
 import { useAuth } from '../../services/auth/useAuth';
 import {
@@ -364,35 +366,24 @@ export function StockTransfersView({ locale }: StockTransfersViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
-            {isArabic
-              ? 'المرحلة 6 · استقلالية الفروع والمخزون قيد النقل (In-Transit)'
-              : 'Phase 6 · Isolated Branches & In-Transit Stock'}
-          </p>
-          <h2 className="mt-1 text-2xl font-bold text-stone-900">
-            {isArabic ? 'التحويلات المخزنية بين الفروع' : 'Inter-Branch Stock Transfers'}
-          </h2>
-        </div>
+      <PageHeader
+        title={isArabic ? 'التحويلات المخزنية بين الفروع' : 'Inter-Branch Stock Transfers'}
+        description={
+          isArabic
+            ? 'استقلالية الفروع والمخزون قيد النقل (In-Transit) ومعالجة الفروقات'
+            : 'Isolated Branches, In-Transit Stock & Discrepancy Resolution'
+        }
+        badges={<Badge tone="warning">In-Transit</Badge>}
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+            <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {isArabic ? 'تحديث القائمة' : 'Refresh'}
+          </Button>
+        }
+      />
 
-        <Button variant="secondary" onClick={() => void refresh()} className="h-9 px-3 text-xs">
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {isArabic ? 'تحديث القائمة' : 'Refresh'}
-        </Button>
-      </div>
-
-      {errorMsg && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          {successMsg}
-        </div>
-      )}
+      {errorMsg && <AlertBanner tone="error">{errorMsg}</AlertBanner>}
+      {successMsg && <AlertBanner tone="success">{successMsg}</AlertBanner>}
 
       {/* Create Transfer Form */}
       <Card

@@ -2,7 +2,7 @@ import type { PermissionCode } from './auth';
 
 export type AppLocale = 'ar' | 'en';
 export type TextDirection = 'rtl' | 'ltr';
-export type ThemeMode = 'light' | 'system';
+export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type ShellNavSectionId =
   | 'owner-dashboard'

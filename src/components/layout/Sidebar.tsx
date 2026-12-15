@@ -14,8 +14,10 @@ import {
   Truck,
   Users,
   Wallet,
+  X,
   type LucideIcon,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import type { AppLocale, ShellNavItem, ShellNavSectionId } from '../../types/common';
 
 interface SidebarProps {
@@ -24,6 +26,8 @@ interface SidebarProps {
   locale: AppLocale;
   organizationName: string;
   roleLabelAr: string;
+  isDrawerOpen: boolean;
+  onCloseDrawer: () => void;
   onSelectSection: (section: ShellNavSectionId) => void;
 }
 
@@ -51,6 +55,8 @@ export function Sidebar({
   locale,
   organizationName,
   roleLabelAr,
+  isDrawerOpen,
+  onCloseDrawer,
   onSelectSection,
 }: SidebarProps) {
   const isArabic = locale === 'ar';
@@ -58,11 +64,25 @@ export function Sidebar({
   const operationsItems = items.filter((i) => i.group === 'operations');
   const organizationItems = items.filter((i) => i.group === 'organization');
 
+  useEffect(() => {
+    if (!isDrawerOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseDrawer();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDrawerOpen, onCloseDrawer]);
+
+  const handlePick = (id: ShellNavSectionId) => {
+    onSelectSection(id);
+    onCloseDrawer();
+  };
+
   const renderGroup = (title: string, groupItems: readonly ShellNavItem[]) => {
     if (groupItems.length === 0) return null;
     return (
       <div className="space-y-1">
-        <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-wide text-stone-500">
+        <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-wide text-[var(--bm-fg-subtle)]">
           {title}
         </p>
         {groupItems.map((item) => {
@@ -72,14 +92,20 @@ export function Sidebar({
             <button
               key={item.id}
               type="button"
-              onClick={() => onSelectSection(item.id)}
-              className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm font-medium transition-colors ${
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => handlePick(item.id)}
+              className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium transition-[background-color,color] duration-150 ${
                 isActive
-                  ? 'bg-amber-800 text-white'
-                  : 'text-stone-700 hover:bg-stone-100 hover:text-stone-950'
+                  ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
               }`}
             >
-              <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-amber-100' : 'text-stone-500'}`} />
+              <Icon
+                aria-hidden="true"
+                className={`h-4 w-4 shrink-0 ${
+                  isActive ? 'text-[var(--bm-accent-fg)]' : 'text-[var(--bm-fg-subtle)]'
+                }`}
+              />
               <span className="truncate">{isArabic ? item.labelAr : item.labelEn}</span>
             </button>
           );
@@ -88,19 +114,33 @@ export function Sidebar({
     );
   };
 
-  return (
-    <aside className="hidden w-64 shrink-0 border-e border-stone-200 bg-white p-4 md:flex md:flex-col md:justify-between">
+  const navContent = (showCloseButton: boolean) => (
+    <div className="flex h-full flex-col justify-between overflow-y-auto p-4">
       <div className="space-y-5">
-        <div className="flex items-center gap-3 border-b border-stone-100 pb-4">
-          <img
-            src="/icons/icon.svg"
-            alt="BakeManager"
-            className="h-9 w-9 shrink-0 rounded-lg bg-amber-50 p-1"
-          />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-stone-900">{organizationName}</p>
-            <p className="truncate text-xs text-stone-500">{roleLabelAr}</p>
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--bm-border-subtle)] pb-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <img
+              src="/icons/icon.svg"
+              alt="BakeManager"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-1"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-[var(--bm-fg)]">{organizationName}</p>
+              <p className="truncate text-xs text-[var(--bm-fg-muted)]">{roleLabelAr}</p>
+            </div>
           </div>
+          {showCloseButton && (
+            <button
+              type="button"
+              onClick={onCloseDrawer}
+              aria-label={isArabic ? 'إغلاق القائمة' : 'Close menu'}
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <nav aria-label={isArabic ? 'القائمة الرئيسية' : 'Main Navigation'} className="space-y-4">
@@ -110,12 +150,42 @@ export function Sidebar({
         </nav>
       </div>
 
-      <div className="border-t border-stone-100 pt-3 text-xs text-stone-500">
-        <p className="font-semibold text-stone-800">BakeManager V2.0</p>
-        <p className="mt-0.5">
+      <div className="mt-6 border-t border-[var(--bm-border-subtle)] pt-3 text-xs text-[var(--bm-fg-muted)]">
+        <p translate="no" className="font-bold text-[var(--bm-fg)]">
+          BakeManager V2.0
+        </p>
+        <p className="mt-0.5 text-[11px] text-[var(--bm-fg-subtle)]">
           {isArabic ? 'العيش البلدي · SDG · Africa/Khartoum' : 'Baladi Bread · SDG · Africa/Khartoum'}
         </p>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Persistent Desktop Sidebar (>= 1024px) */}
+      <aside className="hidden w-64 shrink-0 border-e border-[var(--bm-border)] bg-[var(--bm-surface)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        {navContent(false)}
+      </aside>
+
+      {/* Tablet / Mobile Slide-Over Drawer (< 1024px) */}
+      {isDrawerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isArabic ? 'قائمة التنقل' : 'Navigation Menu'}
+          className="fixed inset-0 z-40 flex lg:hidden"
+        >
+          <div
+            aria-hidden="true"
+            onClick={onCloseDrawer}
+            className="fixed inset-0 bg-[var(--bm-scrim)] backdrop-blur-[2px]"
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-e border-[var(--bm-border)] bg-[var(--bm-surface)] shadow-[var(--bm-shadow-lg)] overscroll-contain">
+            {navContent(true)}
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

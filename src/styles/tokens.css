@@ -1,0 +1,135 @@
+/* ============================================================================
+ * BakeManager V2.0 — Three-Layer Enterprise Design System Tokens
+ * Primitive -> Semantic -> Component / Motion
+ * Supports Light (Default) & Dark themes + RTL/LTR seamlessly.
+ * ============================================================================ */
+
+:root {
+  /* Layer 1: Primitive Neutrals & Brand Copper */
+  --bm-stone-50: #faf8f5;
+  --bm-stone-100: #f3f0ea;
+  --bm-stone-200: #e6e0d6;
+  --bm-stone-300: #d1c8b8;
+  --bm-stone-500: #78716c;
+  --bm-stone-600: #57534e;
+  --bm-stone-800: #292524;
+  --bm-stone-900: #1c1917;
+  --bm-stone-950: #0d0c0b;
+
+  /* Layer 2: Semantic Light Theme Tokens */
+  --bm-bg: #f7f5f0;
+  --bm-bg-subtle: #efece4;
+  --bm-surface: #ffffff;
+  --bm-surface-elevated: #ffffff;
+  --bm-surface-subtle: #f5f2ec;
+  --bm-surface-hover: #ece7dd;
+
+  --bm-border: #e3ddd2;
+  --bm-border-subtle: #eee9e0;
+  --bm-border-strong: #c8bfb0;
+
+  --bm-fg: #181512;
+  --bm-fg-muted: #5b544b;
+  --bm-fg-subtle: #787066;
+
+  --bm-accent: #9a440d;
+  --bm-accent-hover: #7c3508;
+  --bm-accent-active: #622905;
+  --bm-accent-soft: #fef3c7;
+  --bm-accent-soft-hover: #fde68a;
+  --bm-accent-border: #f3c677;
+  --bm-accent-fg: #ffffff;
+  --bm-accent-text: #78350f;
+
+  --bm-success-bg: #ecfdf5;
+  --bm-success-fg: #065f46;
+  --bm-success-border: #a7f3d0;
+  --bm-success-dot: #059669;
+
+  --bm-warning-bg: #fffbeb;
+  --bm-warning-fg: #92400e;
+  --bm-warning-border: #fde68a;
+  --bm-warning-dot: #d97706;
+
+  --bm-danger-bg: #fff1f2;
+  --bm-danger-fg: #9f1239;
+  --bm-danger-border: #fecdd3;
+  --bm-danger-dot: #e11d48;
+
+  --bm-info-bg: #f0f9ff;
+  --bm-info-fg: #075985;
+  --bm-info-border: #bae6fd;
+  --bm-info-dot: #0284c7;
+
+  /* Layer 3: Elevation, Radius, Layout & Motion */
+  --bm-shadow-xs: 0 1px 2px rgba(24, 21, 18, 0.04);
+  --bm-shadow-sm: 0 1px 3px rgba(24, 21, 18, 0.06), 0 1px 2px rgba(24, 21, 18, 0.03);
+  --bm-shadow-md: 0 8px 24px -6px rgba(24, 21, 18, 0.09), 0 2px 6px rgba(24, 21, 18, 0.04);
+  --bm-shadow-lg: 0 20px 44px -12px rgba(24, 21, 18, 0.16);
+
+  --bm-ring: #b45309;
+  --bm-scrim: rgba(15, 13, 11, 0.56);
+
+  --bm-radius-sm: 0.5rem;
+  --bm-radius-md: 0.75rem;
+  --bm-radius-lg: 1rem;
+  --bm-radius-xl: 1.25rem;
+
+  --bm-duration-fast: 140ms;
+  --bm-duration-base: 200ms;
+  --bm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="dark"] {
+  --bm-bg: #0d0c0b;
+  --bm-bg-subtle: #141210;
+  --bm-surface: #171512;
+  --bm-surface-elevated: #1e1b17;
+  --bm-surface-subtle: #201d19;
+  --bm-surface-hover: #2a2621;
+
+  --bm-border: #2e2923;
+  --bm-border-subtle: #24201b;
+  --bm-border-strong: #463f36;
+
+  --bm-fg: #f4f1ea;
+  --bm-fg-muted: #b5aca0;
+  --bm-fg-subtle: #8e857a;
+
+  --bm-accent: #d97706;
+  --bm-accent-hover: #ea8c14;
+  --bm-accent-active: #b45309;
+  --bm-accent-soft: rgba(217, 119, 6, 0.16);
+  --bm-accent-soft-hover: rgba(217, 119, 6, 0.25);
+  --bm-accent-border: rgba(245, 158, 11, 0.36);
+  --bm-accent-fg: #ffffff;
+  --bm-accent-text: #fcd34d;
+
+  --bm-success-bg: rgba(16, 185, 129, 0.14);
+  --bm-success-fg: #6ee7b7;
+  --bm-success-border: rgba(16, 185, 129, 0.32);
+  --bm-success-dot: #34d399;
+
+  --bm-warning-bg: rgba(245, 158, 11, 0.15);
+  --bm-warning-fg: #fcd34d;
+  --bm-warning-border: rgba(245, 158, 11, 0.35);
+  --bm-warning-dot: #fbbf24;
+
+  --bm-danger-bg: rgba(244, 63, 94, 0.15);
+  --bm-danger-fg: #fda4af;
+  --bm-danger-border: rgba(244, 63, 94, 0.35);
+  --bm-danger-dot: #fb7185;
+
+  --bm-info-bg: rgba(14, 165, 233, 0.15);
+  --bm-info-fg: #7dd3fc;
+  --bm-info-border: rgba(14, 165, 233, 0.34);
+  --bm-info-dot: #38bdf8;
+
+  --bm-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.42);
+  --bm-shadow-md: 0 10px 28px -6px rgba(0, 0, 0, 0.58);
+  --bm-shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.72);
+
+  --bm-ring: #f59e0b;
+  --bm-scrim: rgba(0, 0, 0, 0.72);
+}

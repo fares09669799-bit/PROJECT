@@ -1,24 +1,41 @@
 import type { ReactNode } from 'react';
 
-type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger';
+type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 
 interface BadgeProps {
   tone?: BadgeTone;
+  dot?: boolean;
   children: ReactNode;
+  className?: string;
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-stone-100 text-stone-700 border-stone-200',
-  success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-900 border-amber-200',
-  danger: 'bg-rose-50 text-rose-800 border-rose-200',
+  neutral:
+    'bg-[var(--bm-surface-subtle)] text-[var(--bm-fg-muted)] border-[var(--bm-border)]',
+  success:
+    'bg-[var(--bm-success-bg)] text-[var(--bm-success-fg)] border-[var(--bm-success-border)]',
+  warning:
+    'bg-[var(--bm-warning-bg)] text-[var(--bm-warning-fg)] border-[var(--bm-warning-border)]',
+  danger:
+    'bg-[var(--bm-danger-bg)] text-[var(--bm-danger-fg)] border-[var(--bm-danger-border)]',
+  info:
+    'bg-[var(--bm-info-bg)] text-[var(--bm-info-fg)] border-[var(--bm-info-border)]',
 };
 
-export function Badge({ tone = 'neutral', children }: BadgeProps) {
+const DOT_CLASSES: Record<BadgeTone, string> = {
+  neutral: 'bg-[var(--bm-fg-subtle)]',
+  success: 'bg-[var(--bm-success-dot)]',
+  warning: 'bg-[var(--bm-warning-dot)]',
+  danger: 'bg-[var(--bm-danger-dot)]',
+  info: 'bg-[var(--bm-info-dot)]',
+};
+
+export function Badge({ tone = 'neutral', dot = false, children, className = '' }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold leading-5 ${TONE_CLASSES[tone]} ${className}`}
     >
+      {dot && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[tone]}`} />}
       {children}
     </span>
   );

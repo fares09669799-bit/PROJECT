@@ -8,9 +8,11 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { PageHeader } from '../../components/ui/PageHeader';
 import {
   generateSrsReport,
   REPORT_CATALOG,
@@ -228,61 +230,57 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
-            {isArabic
-              ? 'المرحلة 6 · 15 تقريراً معتمداً · قطع يومي Africa/Khartoum · تصدير PDF وExcel'
-              : 'Phase 6 · All 15 SRS Reports · Africa/Khartoum Cutoff · RTL PDF & Excel'}
-          </p>
-          <h2 className="mt-1 text-2xl font-bold text-stone-900">
-            {isArabic ? 'مركز التقارير والتصدير' : 'Reports & Export Center'}
-          </h2>
-        </div>
+      <PageHeader
+        title={isArabic ? 'مركز التقارير والتصدير' : 'Reports & Export Center'}
+        description={
+          isArabic
+            ? '15 تقريراً معتمداً · قطع يومي Africa/Khartoum · تصدير PDF وExcel'
+            : 'All 15 SRS Reports · Africa/Khartoum Cutoff · RTL PDF & Excel'
+        }
+        badges={<Badge tone="info">15 SRS</Badge>}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowPdfPreview(true)}
+              disabled={!report}
+            >
+              <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+              {isArabic ? 'معاينة PDF عربي (RTL)' : 'RTL PDF Preview'}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handlePrintPdf}
+              disabled={!report}
+            >
+              <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+              {isArabic ? 'طباعة / حفظ PDF' : 'Print / Save PDF'}
+            </Button>
+            <Button size="sm" onClick={handleExportExcel} disabled={!report}>
+              <FileSpreadsheet aria-hidden="true" className="h-3.5 w-3.5" />
+              {isArabic ? 'تصدير Excel (.xlsx)' : 'Export Excel (.xlsx)'}
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => setShowPdfPreview(true)}
-            disabled={!report}
-            className="h-9 px-3 text-xs"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            {isArabic ? 'معاينة PDF عربي (RTL)' : 'RTL PDF Preview'}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={handlePrintPdf}
-            disabled={!report}
-            className="h-9 px-3 text-xs"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            {isArabic ? 'طباعة / حفظ PDF' : 'Print / Save PDF'}
-          </Button>
-          <Button onClick={handleExportExcel} disabled={!report} className="h-9 px-3 text-xs">
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            {isArabic ? 'تصدير Excel (.xlsx)' : 'Export Excel (.xlsx)'}
-          </Button>
-        </div>
-      </div>
-
-      {errorMsg && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {errorMsg}
-        </div>
-      )}
+      {errorMsg && <AlertBanner tone="error">{errorMsg}</AlertBanner>}
       {exportNotice && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900">
-          <span>{exportNotice}</span>
-          <button
-            type="button"
-            onClick={() => setExportNotice(null)}
-            className="text-emerald-700 hover:text-emerald-950"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        <AlertBanner tone="success">
+          <div className="flex items-center justify-between gap-2">
+            <span>{exportNotice}</span>
+            <button
+              type="button"
+              onClick={() => setExportNotice(null)}
+              aria-label={isArabic ? 'إغلاق الإشعار' : 'Dismiss notice'}
+              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md hover:bg-black/5"
+            >
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </AlertBanner>
       )}
 
       {/* Filter Bar */}
@@ -370,8 +368,13 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
               </button>
             ))}
 
-            <Button variant="ghost" onClick={() => void refresh()} className="h-9 px-2.5 text-xs">
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void refresh()}
+              aria-label={isArabic ? 'تحديث التقارير' : 'Refresh reports'}
+            >
+              <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </Button>
           </div>
         </div>
@@ -603,9 +606,10 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 p-4"
+          aria-label={isArabic ? 'معاينة طباعة التقرير' : 'Report PDF Print Preview'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bm-scrim)] p-4 backdrop-blur-[2px] overscroll-contain"
         >
-          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] shadow-[var(--bm-shadow-lg)]">
             <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <Printer className="h-4 w-4 text-amber-800" />

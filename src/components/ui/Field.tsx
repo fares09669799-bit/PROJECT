@@ -3,21 +3,28 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react
 interface FieldWrapperProps {
   label: string;
   hint?: string;
+  error?: string;
   children: ReactNode;
 }
 
-export function FieldWrapper({ label, hint, children }: FieldWrapperProps) {
+export function FieldWrapper({ label, hint, error, children }: FieldWrapperProps) {
   return (
     <label className="block space-y-1.5 text-sm">
-      <span className="block font-medium text-stone-800">{label}</span>
+      <span className="block text-xs font-semibold text-[var(--bm-fg)]">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-stone-500">{hint}</span>}
+      {error ? (
+        <span role="alert" className="block text-xs font-medium text-[var(--bm-danger-fg)]">
+          {error}
+        </span>
+      ) : hint ? (
+        <span className="block text-xs leading-relaxed text-[var(--bm-fg-muted)]">{hint}</span>
+      ) : null}
     </label>
   );
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-amber-200 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-700 focus:outline-none disabled:bg-stone-100';
+  'min-h-10 w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3.5 py-2 text-sm text-[var(--bm-fg)] placeholder:text-[var(--bm-fg-subtle)] transition-[border-color,box-shadow] duration-150 focus-visible:border-[var(--bm-accent)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--bm-ring)] disabled:cursor-not-allowed disabled:bg-[var(--bm-surface-subtle)] disabled:opacity-70';
 
 export function TextInput({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={`${INPUT_CLASS} ${className}`} {...props} />;

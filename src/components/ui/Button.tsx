@@ -1,21 +1,34 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  size?: ButtonSize;
   children: ReactNode;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-amber-800 text-white hover:bg-amber-900 disabled:bg-amber-300',
+  primary:
+    'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] border border-transparent shadow-[var(--bm-shadow-xs)] hover:bg-[var(--bm-accent-hover)] active:bg-[var(--bm-accent-active)] disabled:opacity-45',
   secondary:
-    'border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100 disabled:opacity-50',
-  ghost: 'text-stone-700 hover:bg-stone-100 disabled:opacity-50',
+    'border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] text-[var(--bm-fg)] hover:bg-[var(--bm-surface-hover)] hover:border-[var(--bm-border-strong)] disabled:opacity-45',
+  ghost:
+    'border border-transparent text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)] disabled:opacity-45',
+  danger:
+    'border border-[var(--bm-danger-border)] bg-[var(--bm-danger-bg)] text-[var(--bm-danger-fg)] hover:brightness-95 disabled:opacity-45',
+};
+
+const SIZE_CLASSES: Record<ButtonSize, string> = {
+  sm: 'min-h-8 rounded-lg px-3 py-1.5 text-xs',
+  md: 'min-h-10 rounded-xl px-4 py-2 text-sm',
+  lg: 'min-h-11 rounded-xl px-5 py-2.5 text-sm',
 };
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   type = 'button',
   className = '',
   children,
@@ -24,7 +37,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors focus:outline-2 focus:outline-offset-2 focus:outline-amber-700 ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bm-ring)] active:scale-[0.99] disabled:cursor-not-allowed disabled:active:scale-100 ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]} ${className}`}
       {...rest}
     >
       {children}

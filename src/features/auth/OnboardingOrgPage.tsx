@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
@@ -33,7 +34,7 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-amber-50/50 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bm-bg)] p-4 sm:p-6">
       <div className="w-full max-w-lg space-y-4">
         <Card
           title={isArabic ? 'تأسيس المؤسسة (Organization Onboarding)' : 'Create Organization'}
@@ -44,9 +45,9 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
           }
         >
           {error && (
-            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900">
+            <AlertBanner tone="error" className="mb-4">
               {error}
-            </div>
+            </AlertBanner>
           )}
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -56,10 +57,11 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
             >
               <TextInput
                 required
+                name="orgName"
                 minLength={2}
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
-                placeholder={isArabic ? 'مجموعة مخابز النيل' : 'Organization Name'}
+                placeholder={isArabic ? 'مجموعة مخابز النيل…' : 'Organization Name…'}
               />
             </FieldWrapper>
 
@@ -73,10 +75,12 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
             >
               <TextInput
                 required
+                name="orgCode"
+                spellCheck={false}
                 minLength={2}
                 value={orgCode}
                 onChange={(e) => setOrgCode(e.target.value.toUpperCase())}
-                placeholder="NILE-BG"
+                placeholder="NILE-BG…"
               />
             </FieldWrapper>
 
@@ -84,14 +88,11 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
               <Button type="submit" disabled={busy} className="flex-1">
                 {busy
                   ? isArabic
-                    ? 'جاري التأسيس...'
-                    : 'Creating...'
+                    ? 'جاري التأسيس…'
+                    : 'Creating…'
                   : isArabic
                     ? 'تأسيس المؤسسة والبدء كمالك'
                     : 'Create Organization as Owner'}
-              </Button>
-              <Button variant="secondary" onClick={() => void refreshAccessContext()}>
-                {isArabic ? 'تحديث الحالة' : 'Refresh'}
               </Button>
               <Button variant="ghost" onClick={() => void signOut()}>
                 {isArabic ? 'تسجيل الخروج' : 'Sign Out'}

@@ -18,6 +18,10 @@ export function useDirection(): DirectionState {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = locale;
       document.documentElement.dir = direction;
+      document.title =
+        locale === 'ar'
+          ? 'BakeManager — نظام إدارة المخابز البلدية'
+          : 'BakeManager — Municipal Bakery Management System';
     }
   }, [locale, direction]);
 

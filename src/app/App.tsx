@@ -22,6 +22,7 @@ import { ReportsCenterView } from '../features/reports/ReportsCenterView';
 import { useDirection } from '../hooks/useDirection';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { useTheme } from '../hooks/useTheme';
 import { getRoleLabelAr } from '../services/auth/rbacService';
 import { useAuth } from '../services/auth/useAuth';
 import { syncService } from '../services/offline/sync';
@@ -36,6 +37,7 @@ const OFFLINE_ALLOWED_SECTIONS: ReadonlySet<ShellNavSectionId> = new Set([
 
 export function App() {
   const { locale, toggleLocale } = useDirection();
+  const { resolvedTheme, toggleLightDark } = useTheme();
   const networkStatus = useNetworkStatus();
   const pwaState = usePwaInstall();
   const {
@@ -77,10 +79,10 @@ export function App() {
 
   if (status === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#faf8f5] p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bm-bg)] p-6">
         <Card className="w-full max-w-sm text-center">
-          <p className="text-sm font-semibold text-stone-700">
-            {isArabic ? 'جاري التحقق من الجلسة والصلاحيات...' : 'Verifying session & RBAC...'}
+          <p className="text-sm font-semibold text-[var(--bm-fg-muted)]">
+            {isArabic ? 'جاري التحقق من الجلسة والصلاحيات…' : 'Verifying session & RBAC…'}
           </p>
         </Card>
       </div>
@@ -91,8 +93,10 @@ export function App() {
     return (
       <AuthPage
         locale={locale}
+        resolvedTheme={resolvedTheme}
         isOnline={networkStatus.isBrowserOnline}
         onToggleLocale={toggleLocale}
+        onToggleTheme={toggleLightDark}
       />
     );
   }
@@ -124,6 +128,7 @@ export function App() {
   return (
     <AppShell
       locale={locale}
+      resolvedTheme={resolvedTheme}
       navItems={visibleNavItems}
       activeSection={activeSection}
       networkStatus={networkStatus}
@@ -134,6 +139,7 @@ export function App() {
       isOfflineUnlocked={isOfflineUnlocked}
       onSelectSection={setSelectedSection}
       onToggleLocale={toggleLocale}
+      onToggleTheme={toggleLightDark}
       onSignOutOrLock={handleSignOutOrLock}
     >
       {activeSection === 'owner-dashboard' && !isOfflineUnlocked && (

@@ -8,7 +8,6 @@ import {
   Download,
   HardDrive,
   History,
-  Lock,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
@@ -16,9 +15,11 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
+import { KpiCard } from '../../components/ui/KpiCard';
 import { summarizeOutboxCounts } from '../../domain/syncEngine';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { useAuth } from '../../services/auth/useAuth';
@@ -347,104 +348,85 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
     <div className="space-y-6">
       {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'عمليات بانتظار المزامنة' : 'Pending Outbox'}
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-amber-900 tabular-nums">
-            {counts.pending + counts.syncing + counts.failed}
-          </p>
-          <p className="mt-1 text-xs text-stone-500 tabular-nums">
-            {isArabic
+        <KpiCard
+          label={isArabic ? 'عمليات بانتظار المزامنة' : 'Pending Outbox'}
+          value={counts.pending + counts.syncing + counts.failed}
+          hint={
+            isArabic
               ? `انتظار ${counts.pending} · فشل مؤقت ${counts.failed}`
-              : `Pending ${counts.pending} · Failed ${counts.failed}`}
-          </p>
-        </Card>
-
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'عمليات متزامنة بالكامل' : 'Synced Operations'}
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-emerald-700 tabular-nums">
-            {counts.synced}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {lastSyncAt
+              : `Pending ${counts.pending} · Failed ${counts.failed}`
+          }
+          icon={<RefreshCw className="h-4 w-4" />}
+          tone={counts.pending + counts.failed > 0 ? 'warning' : 'neutral'}
+        />
+        <KpiCard
+          label={isArabic ? 'عمليات متزامنة بالكامل' : 'Synced Operations'}
+          value={counts.synced}
+          hint={
+            lastSyncAt
               ? `${isArabic ? 'آخر مزامنة:' : 'Last sync:'} ${formatKhartoumDateTime(lastSyncAt, locale)}`
               : isArabic
                 ? 'لم تُنفذ مزامنة بعد'
-                : 'No sync recorded yet'}
-          </p>
-        </Card>
-
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'تعارضات تتطلب قراراً' : 'Open Sync Conflicts'}
-          </p>
-          <p
-            className={`mt-1.5 text-2xl font-bold tabular-nums ${
-              openConflictsCount > 0 ? 'text-rose-700' : 'text-stone-900'
-            }`}
-          >
-            {openConflictsCount}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {isArabic
-              ? `إجمالي السجلات: ${conflicts.length}`
-              : `Total records: ${conflicts.length}`}
-          </p>
-        </Card>
-
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'حماية التخزين الدائم (PWA)' : 'Persistent Storage'}
-          </p>
-          <p className="mt-1.5 inline-flex items-center gap-1.5 text-base font-bold text-stone-900">
-            <HardDrive className="h-4 w-4 text-amber-800" />
-            {dbStatus?.isPersistentStorageGranted
+                : 'No sync recorded yet'
+          }
+          icon={<CheckCircle2 className="h-4 w-4" />}
+          tone="success"
+        />
+        <KpiCard
+          label={isArabic ? 'تعارضات تتطلب قراراً' : 'Open Sync Conflicts'}
+          value={openConflictsCount}
+          hint={
+            isArabic ? `إجمالي السجلات: ${conflicts.length}` : `Total records: ${conflicts.length}`
+          }
+          icon={<AlertTriangle className="h-4 w-4" />}
+          tone={openConflictsCount > 0 ? 'danger' : 'neutral'}
+        />
+        <KpiCard
+          label={isArabic ? 'حماية التخزين الدائم (PWA)' : 'Persistent Storage'}
+          value={
+            dbStatus?.isPersistentStorageGranted
               ? isArabic
                 ? 'مفعّل ومحصّن'
                 : 'Granted'
               : isArabic
                 ? 'متاح (قياسي)'
-                : 'Standard'}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {syncState.supportsWebLocks
+                : 'Standard'
+          }
+          hint={
+            syncState.supportsWebLocks
               ? isArabic
                 ? 'قفل Web Locks نشط'
                 : 'Web Locks active'
               : isArabic
                 ? 'قفل داخلي نشط'
-                : 'In-memory lock active'}
-          </p>
-        </Card>
+                : 'In-memory lock active'
+          }
+          icon={<HardDrive className="h-4 w-4" />}
+          tone="accent"
+        />
       </div>
 
       {/* Auth Required Protection Banner */}
       {syncState.authRequired && (
-        <Card className="border-rose-300 bg-rose-50/80">
+        <AlertBanner tone="error">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <Lock className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
-              <div>
-                <p className="text-sm font-bold text-rose-950">
-                  {isArabic
-                    ? 'يلزم إعادة تسجيل الدخول لاستكمال المزامنة'
-                    : 'Re-authentication Required to Resume Sync'}
-                </p>
-                <p className="mt-1 text-xs text-rose-800">
-                  {isArabic
-                    ? 'جميع عملياتك المحلية محفوظة بأمان تام في IndexedDB ولن يُحذف أي سجل. أعد تسجيل الدخول لاستئناف الرفع فوراً.'
-                    : 'All local operations remain safely preserved in IndexedDB. Sign in again to resume upload immediately.'}
-                </p>
-              </div>
+            <div>
+              <p className="font-bold">
+                {isArabic
+                  ? 'يلزم إعادة تسجيل الدخول لاستكمال المزامنة'
+                  : 'Re-authentication Required to Resume Sync'}
+              </p>
+              <p className="mt-1">
+                {isArabic
+                  ? 'جميع عملياتك المحلية محفوظة بأمان تام في IndexedDB ولن يُحذف أي سجل. أعد تسجيل الدخول لاستئناف الرفع فوراً.'
+                  : 'All local operations remain safely preserved in IndexedDB. Sign in again to resume upload immediately.'}
+              </p>
             </div>
-            <Button variant="primary" onClick={onReauthenticate}>
+            <Button variant="primary" size="sm" onClick={onReauthenticate}>
               {isArabic ? 'إعادة تسجيل الدخول' : 'Sign In Again'}
             </Button>
           </div>
-        </Card>
+        </AlertBanner>
       )}
 
       {/* Action Control Bar */}
@@ -510,15 +492,9 @@ export function SyncCenterView({ locale, pwaState, onReauthenticate }: SyncCente
       </Card>
 
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       {/* Navigation Tabs */}

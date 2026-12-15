@@ -546,7 +546,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                       required
                       value={supplierId}
                       onChange={(e) => setSupplierId(e.target.value)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-700"
+                      className="min-h-10 w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 py-2 text-sm text-[var(--bm-fg)] focus-visible:border-[var(--bm-accent)] focus-visible:outline-2 focus-visible:outline-[var(--bm-ring)]"
                     >
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -568,7 +568,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value as PurchasePaymentMethod)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-700"
+                      className="min-h-10 w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 py-2 text-sm text-[var(--bm-fg)] focus-visible:border-[var(--bm-accent)] focus-visible:outline-2 focus-visible:outline-[var(--bm-ring)]"
                     >
                       <option value="credit">{isArabic ? 'آجل (على حساب المورد)' : 'Credit (Payable)'}</option>
                       <option value="cash">{isArabic ? 'نقدي من الصندوق' : 'Cash from Drawer'}</option>

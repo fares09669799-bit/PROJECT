@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type {
   AppLocale,
   ShellNavItem,
@@ -12,6 +12,7 @@ import { TopBar } from './TopBar';
 
 interface AppShellProps {
   locale: AppLocale;
+  resolvedTheme: 'light' | 'dark';
   navItems: readonly ShellNavItem[];
   activeSection: ShellNavSectionId;
   networkStatus: NetworkStatusSnapshot;
@@ -22,12 +23,14 @@ interface AppShellProps {
   isOfflineUnlocked: boolean;
   onSelectSection: (section: ShellNavSectionId) => void;
   onToggleLocale: () => void;
+  onToggleTheme: () => void;
   onSignOutOrLock: () => void;
   children: ReactNode;
 }
 
 export function AppShell({
   locale,
+  resolvedTheme,
   navItems,
   activeSection,
   networkStatus,
@@ -38,10 +41,13 @@ export function AppShell({
   isOfflineUnlocked,
   onSelectSection,
   onToggleLocale,
+  onToggleTheme,
   onSignOutOrLock,
   children,
 }: AppShellProps) {
   const isArabic = locale === 'ar';
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const activeNav = navItems.find((i) => i.id === activeSection);
   const activeTitle = activeNav
     ? isArabic
@@ -50,30 +56,44 @@ export function AppShell({
     : 'BakeManager';
 
   return (
-    <div className="flex min-h-screen bg-[#faf8f5] text-stone-900">
+    <div className="flex min-h-screen bg-[var(--bm-bg)] text-[var(--bm-fg)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[var(--bm-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        {isArabic ? 'التخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
+      </a>
+
       <Sidebar
         items={navItems}
         activeSection={activeSection}
         locale={locale}
         organizationName={organizationName}
         roleLabelAr={roleLabelAr}
+        isDrawerOpen={drawerOpen}
+        onCloseDrawer={() => setDrawerOpen(false)}
         onSelectSection={onSelectSection}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
         <TopBar
           locale={locale}
+          resolvedTheme={resolvedTheme}
           activeTitle={activeTitle}
           networkStatus={networkStatus}
           pwaState={pwaState}
           userName={userName}
           roleLabelAr={roleLabelAr}
           isOfflineUnlocked={isOfflineUnlocked}
+          onOpenMenu={() => setDrawerOpen(true)}
           onToggleLocale={onToggleLocale}
+          onToggleTheme={onToggleTheme}
           onSignOutOrLock={onSignOutOrLock}
         />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">{children}</main>
+        <main id="main-content" className="mx-auto w-full max-w-[1380px] flex-1 p-4 sm:p-6">
+          {children}
+        </main>
       </div>
 
       <MobileBottomNav

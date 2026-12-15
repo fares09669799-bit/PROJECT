@@ -14,8 +14,11 @@ import {
 } from 'lucide-react';
 import { BranchSelector } from '../../components/erp/BranchSelector';
 import { ThermalReceiptModal } from '../../components/erp/ThermalReceiptModal';
+import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
 import {
   computeExpectedCashFromLedger,
@@ -702,14 +705,16 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
       />
 
       {isOfflineMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-950">
-          <span className="inline-flex items-center gap-2 font-semibold">
-            <CloudOff className="h-4 w-4 shrink-0 text-amber-800" />
-            {isArabic
-              ? 'البيع يعمل محلياً دون إنترنت — تُحفظ الفواتير في IndexedDB وتُرفع تلقائياً فور عودة الاتصال.'
-              : 'Offline POS active — sales are saved locally in IndexedDB and sync automatically when online.'}
-          </span>
-        </div>
+        <AlertBanner tone="warning">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <CloudOff aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {isArabic
+                ? 'البيع يعمل محلياً دون إنترنت — تُحفظ الفواتير في IndexedDB وتُرفع تلقائياً فور عودة الاتصال.'
+                : 'Offline POS active — sales are saved locally in IndexedDB and sync automatically when online.'}
+            </span>
+          </div>
+        </AlertBanner>
       )}
 
       {!loading && !openSession && (
@@ -746,15 +751,9 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
       )}
 
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
@@ -802,7 +801,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                 step="1"
                 value={quantityStr}
                 onChange={(e) => setQuantityStr(e.target.value.replace(/[^\d]/g, ''))}
-                className="w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-center text-3xl font-bold text-stone-950 tabular-nums outline-none focus:border-amber-800 focus:bg-white"
+                className="w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-4 py-3 text-center text-3xl font-bold text-[var(--bm-fg)] tabular-nums focus-visible:border-[var(--bm-accent)] focus-visible:bg-[var(--bm-surface)] focus-visible:outline-2 focus-visible:outline-[var(--bm-ring)]"
               />
             </div>
 
@@ -1033,9 +1032,15 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
 
       <Card title={isArabic ? 'آخر المبيعات المسجلة بالفرع' : 'Recent Branch Sales'}>
         {sales.length === 0 ? (
-          <p className="text-xs text-stone-500">
-            {isArabic ? 'لا توجد فواتير بيع مسجلة بعد.' : 'No sales recorded yet.'}
-          </p>
+          <EmptyState
+            icon={<ShoppingBag className="h-5 w-5" />}
+            title={isArabic ? 'لا توجد فواتير بيع مسجلة بعد' : 'No Sales Recorded Yet'}
+            description={
+              isArabic
+                ? 'استخدم لوحة الأرقام أعلاه لتسجيل أول فاتورة بيع للعيش البلدي.'
+                : 'Use the keypad above to record your first Baladi bread sale.'
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
@@ -1060,9 +1065,9 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                           </span>
                         )}
                         {sale.sync_status !== 'synced' && (
-                          <span className="ms-1.5 text-xs font-semibold text-amber-800">
-                            · {isArabic ? 'محلي — بانتظار المزامنة' : 'Local — Pending Sync'}
-                          </span>
+                          <Badge tone="warning" dot className="ms-1.5">
+                            {isArabic ? 'محلي — بانتظار المزامنة' : 'Local — Pending Sync'}
+                          </Badge>
                         )}
                       </p>
                       <p className="text-xs text-stone-500">
