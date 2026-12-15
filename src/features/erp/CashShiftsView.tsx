@@ -607,15 +607,15 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
-          label={isArabic ? 'الرصيد الافتتاحي للوردية' : 'Shift Opening Cash'}
-          value={formatSdg(openSession?.opening_cash ?? 0)}
-          tone="neutral"
-        />
-        <KpiCard
-          highlight
+          featured
           label={isArabic ? 'النقد المتوقع بالصندوق' : 'Expected Drawer Cash'}
           value={formatSdg(expectedCash)}
           tone="accent"
+        />
+        <KpiCard
+          label={isArabic ? 'الرصيد الافتتاحي للوردية' : 'Shift Opening Cash'}
+          value={formatSdg(openSession?.opening_cash ?? 0)}
+          tone="neutral"
         />
         <KpiCard
           label={isArabic ? 'تحويلات بنكك (خارج الصندوق)' : 'Bank Transfers (Non-Cash)'}

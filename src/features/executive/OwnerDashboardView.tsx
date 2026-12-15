@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   TrendingUp,
   Truck,
+  Wallet,
   Wifi,
   WifiOff,
   X,
@@ -252,6 +253,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
       {/* Zone 1: Page Header + Unboxed Scope & Period Rail */}
       <div className="space-y-5">
         <PageHeader
+          eyebrow={isArabic ? 'الملخص التنفيذي · شبكة المخابز' : 'Executive Overview · Bakery Network'}
           title={isArabic ? 'لوحة المالك ومقارنة الفروع' : 'Owner Central & Branch Comparison'}
           description={
             lastRefreshedAt
@@ -280,7 +282,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => onNavigateSection('pos-terminal')}>
+              <Button variant="primary" size="sm" onClick={() => onNavigateSection('pos-terminal')}>
                 <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
                 {isArabic ? 'نقطة البيع' : 'POS'}
               </Button>
@@ -351,7 +353,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="grid grid-cols-5 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 sm:inline-flex">
+            <div className="grid grid-cols-5 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-1 shadow-[var(--bm-shadow-xs)] sm:inline-flex">
               {(
                 [
                   ['today', isArabic ? 'اليوم' : 'Today'],
@@ -365,10 +367,10 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
                   key={key}
                   type="button"
                   onClick={() => setDatePreset(key)}
-                  className={`min-h-8 cursor-pointer truncate rounded-md px-2.5 py-1 text-center text-xs font-medium transition-colors duration-150 ${
+                  className={`min-h-8 cursor-pointer truncate rounded-lg px-3 py-1 text-center text-xs font-medium transition-colors duration-150 ${
                     datePreset === key
-                      ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
-                      : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
+                      ? 'bg-[var(--bm-primary)] font-semibold text-[var(--bm-primary-fg)]'
+                      : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
                   }`}
                 >
                   {label}
@@ -413,7 +415,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               snapshot.inTransitTransfersCount > 0) && (
               <div
                 role="status"
-                className="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-3 text-xs"
+                className="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-5 py-3.5 text-xs shadow-[var(--bm-shadow-xs)]"
               >
                 {snapshot.offlineBranchesCount > 0 && (
                   <div className="flex items-center gap-2 text-[var(--bm-danger-fg)]">
@@ -508,29 +510,16 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               </div>
             )}
 
-            {/* Tier 1: Primary Executive Performance Pulse */}
+            {/* Tier 1: Primary Executive Performance Pulse (Single Signature Focal Anchor) */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <KpiCard
-                label={isArabic ? 'المبيعات المؤكدة (Synced)' : 'Confirmed Synced Sales'}
-                value={formatSdgCompact(snapshot.totalSyncedSalesSdg, locale)}
-                hint={
-                  isArabic
-                    ? `${snapshot.totalLoavesSold.toLocaleString(numLocale)} رغيفة · إجمالي الربح ${formatSdgCompact(snapshot.totalGrossProfitSdg, locale)}`
-                    : `${snapshot.totalLoavesSold.toLocaleString(numLocale)} loaves · Gross ${formatSdgCompact(snapshot.totalGrossProfitSdg, locale)}`
-                }
-                icon={<TrendingUp className="h-4 w-4" />}
-                tone="neutral"
-              />
-              <KpiCard
-                highlight
+                featured
                 label={isArabic ? 'صافي الربح' : 'Net Profit'}
                 value={formatSdgCompact(snapshot.totalNetProfitSdg, locale)}
                 badge={
                   <span
-                    className={`font-mono text-xs font-semibold tabular-nums ${
-                      snapshot.totalNetProfitSdg >= 0
-                        ? 'text-[var(--bm-success-fg)]'
-                        : 'text-[var(--bm-danger-fg)]'
+                    className={`font-mono text-xs font-bold tabular-nums ${
+                      snapshot.totalNetProfitSdg >= 0 ? 'text-[#fbbf24]' : 'text-[#fda4af]'
                     }`}
                   >
                     {snapshot.netProfitMarginPct.toFixed(1)}%
@@ -545,6 +534,18 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
                 tone={snapshot.totalNetProfitSdg >= 0 ? 'success' : 'danger'}
               />
               <KpiCard
+                label={isArabic ? 'المبيعات المؤكدة (Synced)' : 'Confirmed Synced Sales'}
+                value={formatSdgCompact(snapshot.totalSyncedSalesSdg, locale)}
+                hint={
+                  isArabic
+                    ? `${snapshot.totalLoavesSold.toLocaleString(numLocale)} رغيفة · إجمالي الربح ${formatSdgCompact(snapshot.totalGrossProfitSdg, locale)}`
+                    : `${snapshot.totalLoavesSold.toLocaleString(numLocale)} loaves · Gross ${formatSdgCompact(snapshot.totalGrossProfitSdg, locale)}`
+                }
+                icon={<TrendingUp className="h-4 w-4" />}
+                tone="neutral"
+                iconTone="success"
+              />
+              <KpiCard
                 label={isArabic ? 'المصروفات التشغيلية والهالك' : 'OpEx & Waste'}
                 value={formatSdgCompact(
                   snapshot.totalOperatingExpensesSdg + snapshot.totalWasteAndLossSdg,
@@ -557,6 +558,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
                 }
                 icon={<AlertTriangle className="h-4 w-4" />}
                 tone="neutral"
+                iconTone="warning"
               />
               <KpiCard
                 label={isArabic ? 'الإنتاج الصالح والدقيق' : 'Sellable Production & Flour'}
@@ -570,16 +572,20 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
                 }
                 icon={<Flame className="h-4 w-4" />}
                 tone="neutral"
+                iconTone="accent"
               />
             </div>
 
-            {/* Tier 2: Calm Unified Liquidity & Network Strip */}
-            <div className="grid gap-px overflow-hidden rounded-xl border border-[var(--bm-border)] bg-[var(--bm-border)] sm:grid-cols-2 xl:grid-cols-4">
+            {/* Tier 2: Calm Unified Liquidity & Network Balance Strip */}
+            <div className="grid gap-px overflow-hidden rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-border)] shadow-[var(--bm-shadow-xs)] sm:grid-cols-2 xl:grid-cols-4">
               <div className="bg-[var(--bm-surface)] p-5">
-                <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
-                  {isArabic ? 'قيمة المخزون الإجمالية' : 'Total Inventory Value'}
-                </p>
-                <p className="font-display mt-2 whitespace-nowrap text-lg font-bold tabular-nums text-[var(--bm-fg)]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'قيمة المخزون الإجمالية' : 'Total Inventory Value'}
+                  </p>
+                  <Boxes aria-hidden="true" className="h-4 w-4 text-[var(--bm-fg-subtle)]" />
+                </div>
+                <p className="font-display mt-2.5 whitespace-nowrap text-lg font-bold tabular-nums text-[var(--bm-fg)]">
                   {formatSdgCompact(snapshot.totalInventoryValueSdg, locale)}
                 </p>
                 <p className="mt-1.5 text-[11px] text-[var(--bm-fg-subtle)]">
@@ -590,10 +596,13 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               </div>
 
               <div className="bg-[var(--bm-surface)] p-5">
-                <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
-                  {isArabic ? 'النقدية في الصناديق المفتوحة' : 'Cash in Open Boxes'}
-                </p>
-                <p className="font-display mt-2 whitespace-nowrap text-lg font-bold tabular-nums text-[var(--bm-fg)]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'النقدية في الصناديق المفتوحة' : 'Cash in Open Boxes'}
+                  </p>
+                  <Wallet aria-hidden="true" className="h-4 w-4 text-[var(--bm-fg-subtle)]" />
+                </div>
+                <p className="font-display mt-2.5 whitespace-nowrap text-lg font-bold tabular-nums text-[var(--bm-fg)]">
                   {formatSdgCompact(snapshot.totalCashInBoxesSdg, locale)}
                 </p>
                 <p className="mt-1.5 text-[11px] text-[var(--bm-fg-subtle)]">
@@ -602,10 +611,13 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               </div>
 
               <div className="bg-[var(--bm-surface)] p-5">
-                <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
-                  {isArabic ? 'المستحقات للموردين (AP)' : 'Supplier Payables (AP)'}
-                </p>
-                <p className="font-display mt-2 whitespace-nowrap text-lg font-bold tabular-nums text-[var(--bm-fg)]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'المستحقات للموردين (AP)' : 'Supplier Payables (AP)'}
+                  </p>
+                  <Truck aria-hidden="true" className="h-4 w-4 text-[var(--bm-fg-subtle)]" />
+                </div>
+                <p className="font-display mt-2.5 whitespace-nowrap text-lg font-bold tabular-nums text-[var(--bm-fg)]">
                   {formatSdgCompact(snapshot.totalSupplierPayablesSdg, locale)}
                 </p>
                 <p className="mt-1.5 text-[11px] text-[var(--bm-fg-subtle)]">
@@ -614,10 +626,13 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               </div>
 
               <div className="bg-[var(--bm-surface)] p-5">
-                <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
-                  {isArabic ? 'شبكة الفروع والمزامنة' : 'Network & Sync Status'}
-                </p>
-                <p className="font-display mt-2 text-lg font-bold tabular-nums text-[var(--bm-fg)]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'شبكة الفروع والمزامنة' : 'Network & Sync Status'}
+                  </p>
+                  <Wifi aria-hidden="true" className="h-4 w-4 text-[var(--bm-fg-subtle)]" />
+                </div>
+                <p className="font-display mt-2.5 text-lg font-bold tabular-nums text-[var(--bm-fg)]">
                   {snapshot.totalBakeries} {isArabic ? 'مخبز' : 'bakery'} ·{' '}
                   {snapshot.activeBranchesCount} {isArabic ? 'فرع' : 'branches'}
                 </p>

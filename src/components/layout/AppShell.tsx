@@ -55,6 +55,22 @@ export function AppShell({
       : activeNav.labelEn
     : 'BakeManager';
 
+  const activeGroupLabel = activeNav
+    ? activeNav.group === 'executive'
+      ? isArabic
+        ? 'الإدارة والتقارير'
+        : 'Executive'
+      : activeNav.group === 'operations'
+        ? isArabic
+          ? 'العمليات اليومية'
+          : 'Operations'
+        : isArabic
+          ? 'المؤسسة'
+          : 'Organization'
+    : undefined;
+
+  const canNavigateSync = navItems.some((item) => item.id === 'sync-center');
+
   return (
     <div className="flex min-h-dvh overflow-x-clip bg-[var(--bm-bg)] text-[var(--bm-fg)]">
       <a
@@ -79,6 +95,7 @@ export function AppShell({
         <TopBar
           locale={locale}
           resolvedTheme={resolvedTheme}
+          activeGroupLabel={activeGroupLabel}
           activeTitle={activeTitle}
           networkStatus={networkStatus}
           pwaState={pwaState}
@@ -86,6 +103,7 @@ export function AppShell({
           roleLabelAr={roleLabelAr}
           isOfflineUnlocked={isOfflineUnlocked}
           onOpenMenu={() => setDrawerOpen(true)}
+          onOpenSyncCenter={canNavigateSync ? () => onSelectSection('sync-center') : undefined}
           onToggleLocale={onToggleLocale}
           onToggleTheme={onToggleTheme}
           onSignOutOrLock={onSignOutOrLock}
@@ -93,9 +111,11 @@ export function AppShell({
 
         <main
           id="main-content"
-          className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9"
+          className="mx-auto w-full min-w-0 max-w-[1380px] flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9"
         >
-          {children}
+          <div key={activeSection} className="bm-fade-up">
+            {children}
+          </div>
         </main>
       </div>
 

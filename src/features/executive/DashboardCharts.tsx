@@ -25,11 +25,18 @@ interface DashboardChartsProps {
 const TOOLTIP_STYLE = {
   backgroundColor: 'var(--bm-surface-elevated)',
   borderColor: 'var(--bm-border-strong)',
-  borderRadius: '0.5rem',
+  borderRadius: '0.75rem',
   color: 'var(--bm-fg)',
   fontSize: '12px',
   boxShadow: 'var(--bm-shadow-md)',
 };
+
+function formatCompactAxis(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (abs >= 1_000) return `${(value / 1_000).toFixed(0)}k`;
+  return String(value);
+}
 
 export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
   const isArabic = locale === 'ar';
@@ -117,16 +124,16 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
           <div
             role="tablist"
             aria-label={isArabic ? 'محور المقارنة' : 'Comparison axis'}
-            className="inline-flex rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5"
+            className="inline-flex rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-1"
           >
             <button
               type="button"
               role="tab"
               aria-selected={leftMode === 'financial'}
               onClick={() => setLeftMode('financial')}
-              className={`min-h-7 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+              className={`min-h-7 cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors duration-150 ${
                 leftMode === 'financial'
-                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  ? 'bg-[var(--bm-primary)] font-semibold text-[var(--bm-primary-fg)]'
                   : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
@@ -137,9 +144,9 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
               role="tab"
               aria-selected={leftMode === 'operational'}
               onClick={() => setLeftMode('operational')}
-              className={`min-h-7 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+              className={`min-h-7 cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors duration-150 ${
                 leftMode === 'operational'
-                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  ? 'bg-[var(--bm-primary)] font-semibold text-[var(--bm-primary-fg)]'
                   : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
@@ -180,6 +187,7 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                   <YAxis
                     axisLine={false}
                     tickLine={false}
+                    tickFormatter={formatCompactAxis}
                     tick={{ fontSize: 11, fill: 'var(--bm-fg-subtle)' }}
                   />
                   <Tooltip
@@ -196,32 +204,32 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                     dataKey="sales"
                     name={isArabic ? 'المبيعات' : 'Sales'}
                     fill="var(--bm-chart-sales)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="cogs"
                     name={isArabic ? 'التكلفة المباشرة' : 'COGS'}
                     fill="var(--bm-chart-cogs)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="expenses"
                     name={isArabic ? 'المصروفات' : 'OpEx'}
                     fill="var(--bm-chart-expenses)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="netProfit"
                     name={isArabic ? 'صافي الربح' : 'Net Profit'}
                     fill="var(--bm-chart-profit)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                 </BarChart>
@@ -244,6 +252,7 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                   <YAxis
                     axisLine={false}
                     tickLine={false}
+                    tickFormatter={formatCompactAxis}
                     tick={{ fontSize: 11, fill: 'var(--bm-fg-subtle)' }}
                   />
                   <Tooltip
@@ -258,32 +267,32 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                     dataKey="produced"
                     name={isArabic ? 'إنتاج صالح' : 'Sellable'}
                     fill="var(--bm-chart-production)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="sold"
                     name={isArabic ? 'مبيعات (رغيفة)' : 'Sold'}
                     fill="var(--bm-chart-profit)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="flourKg"
                     name={isArabic ? 'الدقيق (كجم)' : 'Flour (kg)'}
                     fill="var(--bm-chart-bank)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="damaged"
                     name={isArabic ? 'التالف' : 'Damaged'}
                     fill="var(--bm-chart-waste)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={28}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive={false}
                   />
                 </BarChart>
@@ -344,15 +353,18 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
             </div>
             <div
               aria-hidden="true"
-              className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bm-surface-subtle)]"
+              className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-[var(--bm-surface-subtle)]"
             >
               <div
+                className="rounded-full"
                 style={{ width: `${receiptMix.cashPct}%`, backgroundColor: 'var(--bm-chart-profit)' }}
               />
               <div
+                className="rounded-full"
                 style={{ width: `${receiptMix.bankPct}%`, backgroundColor: 'var(--bm-chart-bank)' }}
               />
               <div
+                className="rounded-full"
                 style={{ width: `${receiptMix.creditPct}%`, backgroundColor: 'var(--bm-chart-credit)' }}
               />
             </div>
@@ -385,6 +397,7 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                 <YAxis
                   axisLine={false}
                   tickLine={false}
+                  tickFormatter={formatCompactAxis}
                   tick={{ fontSize: 11, fill: 'var(--bm-fg-subtle)' }}
                 />
                 <Tooltip
@@ -401,24 +414,24 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                   dataKey="cash"
                   name={isArabic ? 'نقدي صافي' : 'Net Cash'}
                   fill="var(--bm-chart-profit)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={28}
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={30}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="bank"
                   name={isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}
                   fill="var(--bm-chart-bank)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={28}
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={30}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="credit"
                   name={isArabic ? 'مبيعات آجل' : 'Credit Sales'}
                   fill="var(--bm-chart-credit)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={28}
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={30}
                   isAnimationActive={false}
                 />
               </BarChart>

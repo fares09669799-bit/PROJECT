@@ -19,7 +19,7 @@ export function Card({
 }: CardProps) {
   return (
     <section
-      className={`min-w-0 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg)] ${
+      className={`min-w-0 rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)] ${
         noPadding ? '' : 'p-5 sm:p-6'
       } ${className}`}
     >
@@ -31,7 +31,7 @@ export function Card({
         >
           <div className="min-w-0 flex-1">
             {title && (
-              <h2 className="font-display bm-heading-balance text-[15px] font-semibold leading-snug text-[var(--bm-fg)]">
+              <h2 className="font-display bm-heading-balance text-[15px] font-bold leading-snug text-[var(--bm-fg)]">
                 {title}
               </h2>
             )}

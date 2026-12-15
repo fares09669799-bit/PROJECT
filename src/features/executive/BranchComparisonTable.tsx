@@ -258,7 +258,7 @@ export function BranchComparisonTable({
                 </tr>
               </thead>
               <tbody>
-                {sortedMetrics.map((m) => {
+                {sortedMetrics.map((m, idx) => {
                   const conn = connectivityByBranchId.get(m.branchId);
                   const isSelected = selectedBranchId === m.branchId;
                   const salesSharePct =
@@ -278,24 +278,29 @@ export function BranchComparisonTable({
                         <button
                           type="button"
                           onClick={() => onSelectBranch(isSelected ? 'all' : m.branchId)}
-                          className="group cursor-pointer text-start"
+                          className="group flex cursor-pointer items-start gap-2.5 text-start"
                         >
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-[var(--bm-fg)] group-hover:text-[var(--bm-accent-text)] group-hover:underline">
-                              {m.branchName}
-                            </span>
-                            <span className="font-mono text-[11px] text-[var(--bm-fg-subtle)]">
-                              ({m.branchCode})
-                            </span>
-                            {conn?.isOffline && (
-                              <span className="text-[11px] font-semibold text-[var(--bm-danger-fg)]">
-                                · {isArabic ? 'منقطع' : 'Offline'}
-                              </span>
-                            )}
-                          </div>
-                          <span className="mt-0.5 block text-[11px] text-[var(--bm-fg-subtle)]">
-                            {m.bakeryName}
+                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--bm-surface-subtle)] font-mono text-[10px] font-bold text-[var(--bm-fg-muted)] tabular-nums">
+                            {String(idx + 1).padStart(2, '0')}
                           </span>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-[var(--bm-fg)] group-hover:text-[var(--bm-accent-text)] group-hover:underline">
+                                {m.branchName}
+                              </span>
+                              <span className="font-mono text-[11px] text-[var(--bm-fg-subtle)]">
+                                ({m.branchCode})
+                              </span>
+                              {conn?.isOffline && (
+                                <span className="text-[11px] font-semibold text-[var(--bm-danger-fg)]">
+                                  · {isArabic ? 'منقطع' : 'Offline'}
+                                </span>
+                              )}
+                            </div>
+                            <span className="mt-0.5 block text-[11px] text-[var(--bm-fg-subtle)]">
+                              {m.bakeryName}
+                            </span>
+                          </div>
                         </button>
                       </td>
                       <td className="text-end font-mono tabular-nums text-[var(--bm-fg)]">
@@ -311,10 +316,10 @@ export function BranchComparisonTable({
                         <div className="mt-1 flex items-center justify-end gap-1.5">
                           <div
                             aria-hidden="true"
-                            className="h-1 w-14 overflow-hidden rounded-full bg-[var(--bm-border)]"
+                            className="h-1.5 w-14 overflow-hidden rounded-full bg-[var(--bm-border)]"
                           >
                             <div
-                              className="h-full rounded-full bg-[var(--bm-accent)]"
+                              className="h-full rounded-full bg-[var(--bm-primary)]"
                               style={{ width: `${salesSharePct}%` }}
                             />
                           </div>

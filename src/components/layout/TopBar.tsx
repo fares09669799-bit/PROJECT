@@ -20,6 +20,7 @@ import { Button } from '../ui/Button';
 interface TopBarProps {
   locale: AppLocale;
   resolvedTheme: 'light' | 'dark';
+  activeGroupLabel?: string;
   activeTitle: string;
   networkStatus: NetworkStatusSnapshot;
   pwaState: PwaInstallState;
@@ -27,6 +28,7 @@ interface TopBarProps {
   roleLabelAr: string;
   isOfflineUnlocked: boolean;
   onOpenMenu: () => void;
+  onOpenSyncCenter?: () => void;
   onToggleLocale: () => void;
   onToggleTheme: () => void;
   onSignOutOrLock: () => void;
@@ -35,6 +37,7 @@ interface TopBarProps {
 export function TopBar({
   locale,
   resolvedTheme,
+  activeGroupLabel,
   activeTitle,
   networkStatus,
   pwaState,
@@ -42,6 +45,7 @@ export function TopBar({
   roleLabelAr,
   isOfflineUnlocked,
   onOpenMenu,
+  onOpenSyncCenter,
   onToggleLocale,
   onToggleTheme,
   onSignOutOrLock,
@@ -78,10 +82,11 @@ export function TopBar({
   }, [showIosGuide]);
 
   const isEffectiveOnline = networkStatus.isEffectiveOnline && !isOfflineUnlocked;
+  const userInitial = (userName.trim().charAt(0) || 'B').toUpperCase();
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between gap-3 border-b border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-4 backdrop-blur-sm sm:h-[58px] sm:px-8 lg:px-10">
+      <header className="sticky top-0 z-20 flex h-[54px] items-center justify-between gap-4 border-b border-[var(--bm-border)] bg-[var(--bm-surface)]/92 px-4 backdrop-blur-md sm:h-[60px] sm:px-8 lg:px-10">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <button
             type="button"
@@ -92,23 +97,37 @@ export function TopBar({
             <Menu aria-hidden="true" className="h-4 w-4" />
           </button>
 
-          <div className="flex min-w-0 items-center gap-3">
-            <h1 className="font-display truncate text-sm font-semibold text-[var(--bm-fg)] sm:text-[15px]">
+          {/* Contextual Enterprise Breadcrumb + Real Connection Status */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {activeGroupLabel && (
+              <>
+                <span className="hidden shrink-0 text-xs font-medium text-[var(--bm-fg-subtle)] md:inline">
+                  {activeGroupLabel}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden text-xs text-[var(--bm-border-strong)] md:inline"
+                >
+                  /
+                </span>
+              </>
+            )}
+            <h1 className="font-display truncate text-sm font-bold text-[var(--bm-fg)] sm:text-[15px]">
               {activeTitle}
             </h1>
             <span
               aria-hidden="true"
-              className="hidden h-3.5 w-px bg-[var(--bm-border)] sm:inline-block"
+              className="hidden h-4 w-px bg-[var(--bm-border)] sm:inline-block"
             />
             <div className="flex items-center gap-2 text-xs text-[var(--bm-fg-muted)]">
-              <span className="inline-flex shrink-0 items-center gap-1.5 font-medium">
+              <span className="inline-flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap">
                 <span
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 rounded-full ${
                     isEffectiveOnline ? 'bg-[var(--bm-success-dot)]' : 'bg-[var(--bm-warning-dot)]'
                   }`}
                 />
-                <span className="hidden xs:inline sm:inline">
+                <span className="hidden sm:inline">
                   {isEffectiveOnline
                     ? isArabic
                       ? 'متصل'
@@ -122,11 +141,20 @@ export function TopBar({
                         : 'Offline'}
                 </span>
               </span>
-              {pendingOutboxCount > 0 && (
-                <span className="font-mono text-[11px] font-semibold text-[var(--bm-accent-text)] tabular-nums">
-                  {isArabic ? `(${pendingOutboxCount} للمزامنة)` : `(${pendingOutboxCount} pending)`}
-                </span>
-              )}
+              {pendingOutboxCount > 0 &&
+                (onOpenSyncCenter ? (
+                  <button
+                    type="button"
+                    onClick={onOpenSyncCenter}
+                    className="cursor-pointer font-mono text-[11px] font-semibold text-[var(--bm-accent-text)] underline decoration-[var(--bm-accent-border)] underline-offset-4 tabular-nums hover:opacity-80 whitespace-nowrap"
+                  >
+                    {isArabic ? `${pendingOutboxCount} للمزامنة` : `${pendingOutboxCount} pending`}
+                  </button>
+                ) : (
+                  <span className="font-mono text-[11px] font-semibold text-[var(--bm-accent-text)] tabular-nums whitespace-nowrap">
+                    {isArabic ? `(${pendingOutboxCount} للمزامنة)` : `(${pendingOutboxCount} pending)`}
+                  </span>
+                ))}
             </div>
           </div>
         </div>
@@ -152,15 +180,21 @@ export function TopBar({
           )}
 
           {userName && (
-            <div className="hidden items-center gap-3 pe-1 text-end md:flex">
-              <div className="leading-tight">
-                <p className="max-w-[148px] truncate text-xs font-semibold text-[var(--bm-fg)]">
+            <div className="hidden items-center gap-2.5 pe-1 md:flex">
+              <div className="text-end leading-tight">
+                <p className="max-w-[160px] truncate text-xs font-semibold text-[var(--bm-fg)]">
                   {userName}
                 </p>
-                <p className="max-w-[148px] truncate text-[11px] text-[var(--bm-fg-subtle)]">
+                <p className="max-w-[160px] truncate text-[11px] text-[var(--bm-fg-subtle)]">
                   {roleLabelAr}
                 </p>
               </div>
+              <span
+                aria-hidden="true"
+                className="font-display inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bm-primary)] text-xs font-bold text-[var(--bm-primary-fg)]"
+              >
+                {userInitial}
+              </span>
               <span aria-hidden="true" className="h-5 w-px bg-[var(--bm-border-subtle)]" />
             </div>
           )}
@@ -203,7 +237,7 @@ export function TopBar({
             aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
           >
             <Globe aria-hidden="true" className="h-3.5 w-3.5" />
-            <span className="hidden text-xs font-medium sm:inline">{isArabic ? 'EN' : 'عربي'}</span>
+            <span className="hidden text-xs font-semibold sm:inline">{isArabic ? 'EN' : 'عربي'}</span>
           </Button>
           <Button
             variant="secondary"

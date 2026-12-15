@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 interface PageHeaderProps {
+  eyebrow?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
@@ -9,6 +10,7 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({
+  eyebrow,
   title,
   description,
   actions,
@@ -17,9 +19,12 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div
-      className={`flex flex-wrap items-end justify-between gap-4 border-b border-[var(--bm-border-subtle)] pb-5 ${className}`}
+      className={`flex flex-wrap items-end justify-between gap-4 border-b border-[var(--bm-border)] pb-5 ${className}`}
     >
       <div className="min-w-0 flex-1">
+        {eyebrow && (
+          <p className="mb-1.5 text-xs font-semibold text-[var(--bm-accent-text)]">{eyebrow}</p>
+        )}
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="font-display bm-heading-balance text-[22px] font-bold leading-tight tracking-tight text-[var(--bm-fg)] sm:text-[26px]">
             {title}

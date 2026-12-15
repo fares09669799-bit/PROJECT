@@ -108,14 +108,14 @@
 
 .bm-table th {
   padding: 0.75rem 1rem;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--bm-fg-muted);
   white-space: nowrap;
 }
 
 .bm-table td {
-  padding: 0.875rem 1rem;
+  padding: 0.9rem 1rem;
   color: var(--bm-fg);
   vertical-align: middle;
 }
@@ -131,6 +131,16 @@
 
 .bm-table tbody tr:hover {
   background-color: var(--bm-surface-subtle);
+}
+
+/* Custom subtle sidebar scrollbar */
+.bm-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.bm-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
 }
 
 /* Subtle enterprise scrollbars */

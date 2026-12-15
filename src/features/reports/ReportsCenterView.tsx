@@ -101,6 +101,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
   const [showPdfPreview, setShowPdfPreview] = useState(false);
 
   const todayKhartoum = useMemo(() => toKhartoumDateKey(new Date()), []);
+  const [activePreset, setActivePreset] = useState<'today' | '7d' | 'month' | 'all' | 'custom'>('today');
   const [range, setRange] = useState<ReportingDateRange>(() => ({
     fromDate: todayKhartoum,
     toDate: todayKhartoum,
@@ -218,6 +219,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
   };
 
   const applyDatePreset = (preset: 'today' | '7d' | 'month' | 'all') => {
+    setActivePreset(preset);
     setRange(computeReportDatePresetRange(preset));
   };
 
@@ -240,6 +242,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
     <div className="space-y-8">
       <div className="space-y-5">
         <PageHeader
+          eyebrow={isArabic ? 'الرقابة المالية والتدقيق' : 'Financial Governance & Audit'}
           title={isArabic ? 'مركز التقارير والتصدير' : 'Reports & Export Center'}
           description={
             isArabic
@@ -324,7 +327,10 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
             <input
               type="date"
               value={range.fromDate}
-              onChange={(e) => setRange((prev) => ({ ...prev, fromDate: e.target.value }))}
+              onChange={(e) => {
+                setActivePreset('custom');
+                setRange((prev) => ({ ...prev, fromDate: e.target.value }));
+              }}
               className="min-h-9 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
             />
           </div>
@@ -336,29 +342,38 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
             <input
               type="date"
               value={range.toDate}
-              onChange={(e) => setRange((prev) => ({ ...prev, toDate: e.target.value }))}
+              onChange={(e) => {
+                setActivePreset('custom');
+                setRange((prev) => ({ ...prev, toDate: e.target.value }));
+              }}
               className="min-h-9 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                ['today', isArabic ? 'اليوم' : 'Today'],
-                ['7d', isArabic ? '7 أيام' : '7d'],
-                ['month', isArabic ? 'الشهر' : 'Month'],
-                ['all', isArabic ? 'الكل' : 'All'],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => applyDatePreset(k)}
-                className="min-h-9 cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 text-xs font-medium text-[var(--bm-fg-muted)] transition-colors hover:border-[var(--bm-border-strong)] hover:text-[var(--bm-fg)]"
-              >
-                {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-1 shadow-[var(--bm-shadow-xs)]">
+              {(
+                [
+                  ['today', isArabic ? 'اليوم' : 'Today'],
+                  ['7d', isArabic ? '7 أيام' : '7d'],
+                  ['month', isArabic ? 'الشهر' : 'Month'],
+                  ['all', isArabic ? 'الكل' : 'All'],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => applyDatePreset(k)}
+                  className={`min-h-8 cursor-pointer rounded-lg px-3 text-xs font-medium transition-colors ${
+                    activePreset === k
+                      ? 'bg-[var(--bm-primary)] font-semibold text-[var(--bm-primary-fg)]'
+                      : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
             <Button
               variant="ghost"
@@ -435,22 +450,16 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                         key={item.id}
                         type="button"
                         onClick={() => setSelectedReportId(item.id)}
-                        className={`relative flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-xs transition-colors ${
+                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-xs transition-colors ${
                           active
-                            ? 'bg-[var(--bm-surface-hover)] font-semibold text-[var(--bm-fg)]'
+                            ? 'bg-[var(--bm-primary)] font-semibold text-[var(--bm-primary-fg)] shadow-[var(--bm-shadow-xs)]'
                             : 'font-medium text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
                         }`}
                       >
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-y-1.5 start-0 w-[3px] rounded-full bg-[var(--bm-accent)]"
-                          />
-                        )}
                         <span
-                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-semibold tabular-nums ${
+                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold tabular-nums ${
                             active
-                              ? 'bg-[var(--bm-accent-soft)] text-[var(--bm-accent-text)]'
+                              ? 'bg-white/15 text-[#fbbf24] dark:bg-black/15 dark:text-[#072622]'
                               : 'bg-[var(--bm-surface-subtle)] text-[var(--bm-fg-subtle)]'
                           }`}
                         >

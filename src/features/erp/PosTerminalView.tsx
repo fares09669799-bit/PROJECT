@@ -64,7 +64,7 @@ import type {
   SaleWithItems,
   ThermalPaperWidth,
 } from '../../types/erp';
-import { formatSdg } from '../../utils/currency';
+import { formatSdg, formatSdgCompact } from '../../utils/currency';
 import { formatKhartoumDateTime } from '../../utils/datetime';
 
 interface PosTerminalViewProps {
@@ -691,12 +691,14 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
         selectedBranchId={activeBranchId}
         onSelectBranch={setSelectedBranchId}
         rightSlot={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums">
             <span className="text-[var(--bm-fg-muted)]">
               {isArabic ? 'سعر الرغيفة:' : 'Loaf Price:'}{' '}
-              <strong className="font-mono text-[var(--bm-fg)]">{formatSdg(unitPrice)}</strong>
+              <strong className="font-mono text-[var(--bm-fg)]">
+                {formatSdgCompact(unitPrice, locale)}
+              </strong>
             </span>
-            <span className="text-[var(--bm-border-strong)]" aria-hidden="true">
+            <span className="hidden text-[var(--bm-border-strong)] sm:inline" aria-hidden="true">
               |
             </span>
             <span className="text-[var(--bm-fg-muted)]">
@@ -711,7 +713,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                 {breadBalance?.current_qty ?? 0} {isArabic ? 'رغيفة' : 'loaves'}
               </strong>
             </span>
-            <span className="text-[var(--bm-border-strong)]" aria-hidden="true">
+            <span className="hidden text-[var(--bm-border-strong)] sm:inline" aria-hidden="true">
               |
             </span>
             <span className="inline-flex items-center gap-1.5 text-[var(--bm-fg-muted)]">
@@ -720,7 +722,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                 <>
                   {isArabic ? 'الصندوق:' : 'Drawer:'}{' '}
                   <strong className="font-mono text-[var(--bm-fg)]">
-                    {formatSdg(expectedDrawerCash)}
+                    {formatSdgCompact(expectedDrawerCash, locale)}
                   </strong>
                 </>
               ) : (
@@ -809,7 +811,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                   {isArabic ? 'السعر المعتمد' : 'Unit Price'}
                 </p>
                 <p className="font-display text-lg font-bold text-[var(--bm-accent-text)]">
-                  {formatSdg(unitPrice)}
+                  {formatSdgCompact(unitPrice, locale)}
                 </p>
               </div>
             </div>
@@ -826,15 +828,20 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                   {isArabic ? 'اختر كمية سريعة أو استخدم لوحة الأرقام' : 'Tap quick preset or keypad'}
                 </span>
               </div>
-              <input
-                id="pos-qty-input"
-                type="number"
-                min="1"
-                step="1"
-                value={quantityStr}
-                onChange={(e) => setQuantityStr(e.target.value.replace(/[^\d]/g, ''))}
-                className="font-display w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-4 py-3.5 text-center text-4xl font-bold text-[var(--bm-fg)] tabular-nums transition-colors focus-visible:border-[var(--bm-accent)] focus-visible:bg-[var(--bm-surface)] focus-visible:outline-2 focus-visible:outline-[var(--bm-ring)]"
-              />
+              <div className="relative">
+                <input
+                  id="pos-qty-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={quantityStr}
+                  onChange={(e) => setQuantityStr(e.target.value.replace(/[^\d]/g, ''))}
+                  className="font-display w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-16 py-4 text-center text-4xl font-bold text-[var(--bm-fg)] tabular-nums shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] transition-colors focus-visible:border-[var(--bm-accent)] focus-visible:bg-[var(--bm-surface)] focus-visible:outline-2 focus-visible:outline-[var(--bm-ring)]"
+                />
+                <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[var(--bm-fg-subtle)]">
+                  {isArabic ? 'رغيفة' : 'loaves'}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -843,10 +850,10 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                   key={preset}
                   type="button"
                   onClick={() => setQuantityStr(String(preset))}
-                  className={`min-h-11 cursor-pointer rounded-lg border font-mono text-sm font-bold tabular-nums transition-colors ${
+                  className={`min-h-11 cursor-pointer rounded-xl border font-mono text-sm font-bold tabular-nums transition-colors ${
                     quantity === preset
-                      ? 'border-[var(--bm-primary)] bg-[var(--bm-primary)] text-[var(--bm-primary-fg)]'
-                      : 'border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg)] hover:bg-[var(--bm-surface-hover)]'
+                      ? 'border-[var(--bm-primary)] bg-[var(--bm-primary)] text-[var(--bm-primary-fg)] shadow-[var(--bm-shadow-xs)]'
+                      : 'border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg)] hover:border-[var(--bm-border-strong)] hover:bg-[var(--bm-surface-subtle)]'
                   }`}
                 >
                   {preset}
@@ -854,13 +861,13 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
               ))}
             </div>
 
-            <div dir="ltr" className="grid grid-cols-3 gap-2">
+            <div dir="ltr" className="grid grid-cols-3 gap-2.5">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                 <button
                   key={digit}
                   type="button"
                   onClick={() => pressDigit(digit)}
-                  className="font-display min-h-[52px] cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] text-xl font-bold text-[var(--bm-fg)] tabular-nums transition-colors hover:bg-[var(--bm-surface-hover)] active:scale-[0.98]"
+                  className="font-display min-h-[54px] cursor-pointer rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] text-xl font-bold text-[var(--bm-fg)] tabular-nums shadow-[var(--bm-shadow-xs)] transition-[background-color,border-color,transform] hover:border-[var(--bm-border-strong)] hover:bg-[var(--bm-surface-subtle)] active:scale-[0.98]"
                 >
                   {digit}
                 </button>
@@ -868,14 +875,14 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
               <button
                 type="button"
                 onClick={() => setQuantityStr('0')}
-                className="min-h-[52px] cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] text-xs font-semibold text-[var(--bm-fg-muted)] transition-colors hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]"
+                className="min-h-[54px] cursor-pointer rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] text-xs font-semibold text-[var(--bm-fg-muted)] transition-colors hover:border-[var(--bm-border-strong)] hover:text-[var(--bm-fg)]"
               >
                 {isArabic ? 'مسح' : 'Clear'}
               </button>
               <button
                 type="button"
                 onClick={() => pressDigit('0')}
-                className="font-display min-h-[52px] cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] text-xl font-bold text-[var(--bm-fg)] tabular-nums transition-colors hover:bg-[var(--bm-surface-hover)] active:scale-[0.98]"
+                className="font-display min-h-[54px] cursor-pointer rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] text-xl font-bold text-[var(--bm-fg)] tabular-nums shadow-[var(--bm-shadow-xs)] transition-[background-color,border-color,transform] hover:border-[var(--bm-border-strong)] hover:bg-[var(--bm-surface-subtle)] active:scale-[0.98]"
               >
                 0
               </button>
@@ -883,7 +890,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                 type="button"
                 onClick={backspaceDigit}
                 aria-label={isArabic ? 'حذف رقم' : 'Backspace'}
-                className="flex min-h-[52px] cursor-pointer items-center justify-center rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg-muted)] transition-colors hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]"
+                className="flex min-h-[54px] cursor-pointer items-center justify-center rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] text-[var(--bm-fg-muted)] transition-colors hover:border-[var(--bm-border-strong)] hover:text-[var(--bm-fg)]"
               >
                 <Delete aria-hidden="true" className="h-5 w-5" />
               </button>
@@ -894,19 +901,23 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
         {/* End: High-Contrast Checkout Summary & Payment */}
         <Card className="flex flex-col justify-between lg:col-span-5">
           <div className="space-y-5">
-            {/* High-Contrast Total Readout Panel */}
-            <div className="rounded-xl bg-[var(--bm-primary)] p-5 text-[var(--bm-primary-fg)] tabular-nums">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-75">
+            {/* Signature Deep Nile Pine Total Readout Panel */}
+            <div className="relative overflow-hidden rounded-2xl border border-[#17554d] bg-[#0b3b36] p-5 text-[#f8fbfa] tabular-nums dark:border-[#244e47] dark:bg-[#0f2925]">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[3px] bg-[#f59e0b]"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
                 <span className="font-medium">
                   {isArabic ? 'الإجمالي المستحق' : 'Total Due'}
                 </span>
-                <span>
-                  {quantity} {isArabic ? 'رغيفة' : 'loaves'} × {formatSdg(unitPrice)}
+                <span className="font-mono">
+                  {quantity} {isArabic ? 'رغيفة' : 'loaves'} × {formatSdgCompact(unitPrice, locale)}
                 </span>
               </div>
-              <div className="mt-2.5">
-                <span className="font-display block text-3xl font-bold tracking-tight">
-                  {formatSdg(totalAmount)}
+              <div className="mt-3">
+                <span className="font-display block text-3xl font-bold tracking-tight text-white">
+                  {formatSdgCompact(totalAmount, locale)}
                 </span>
               </div>
             </div>
@@ -935,10 +946,10 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                           setBankTransferStr('');
                         }
                       }}
-                      className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                         active
-                          ? 'border-[var(--bm-primary)] bg-[var(--bm-primary)] text-[var(--bm-primary-fg)]'
-                          : 'border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
+                          ? 'border-[var(--bm-primary)] bg-[var(--bm-primary)] text-[var(--bm-primary-fg)] shadow-[var(--bm-shadow-xs)]'
+                          : 'border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg-muted)] hover:border-[var(--bm-border-strong)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
                       }`}
                     >
                       <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -975,9 +986,9 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                         key={amt}
                         type="button"
                         onClick={() => setCashReceivedStr(String(amt))}
-                        className="min-h-8 cursor-pointer rounded-md border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--bm-fg)] tabular-nums hover:bg-[var(--bm-surface-hover)]"
+                        className="min-h-8 cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-3 py-1 font-mono text-xs font-semibold text-[var(--bm-fg)] tabular-nums hover:border-[var(--bm-border-strong)] hover:bg-[var(--bm-surface-hover)]"
                       >
-                        {formatSdg(amt)}
+                        {formatSdgCompact(amt, locale)}
                       </button>
                     ))}
                 </div>
@@ -1009,13 +1020,13 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
               </div>
             )}
 
-            <div className="space-y-1.5 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3.5 text-xs tabular-nums">
+            <div className="space-y-1.5 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3.5 text-xs tabular-nums">
               <div className="flex justify-between">
                 <span className="text-[var(--bm-fg-muted)]">
                   {isArabic ? 'صافي النقد الداخل للصندوق:' : 'Net Cash to Drawer:'}
                 </span>
                 <strong className="font-mono text-[var(--bm-success-fg)]">
-                  {formatSdg(paymentCalc.netCashIntoDrawerSdg)}
+                  {formatSdgCompact(paymentCalc.netCashIntoDrawerSdg, locale)}
                 </strong>
               </div>
               <div className="flex justify-between">
@@ -1023,7 +1034,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                   {isArabic ? 'تحويل بنكي (خارج الصندوق):' : 'Bank Transfer (Non-Cash):'}
                 </span>
                 <strong className="font-mono text-[var(--bm-fg)]">
-                  {formatSdg(paymentCalc.bankTransferSdg)}
+                  {formatSdgCompact(paymentCalc.bankTransferSdg, locale)}
                 </strong>
               </div>
               {paymentCalc.changeAmountSdg > 0 && (
@@ -1032,7 +1043,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                     {isArabic ? 'الباقي المرجع للعميل:' : 'Change Due:'}
                   </span>
                   <strong className="font-mono text-[var(--bm-accent-text)]">
-                    {formatSdg(paymentCalc.changeAmountSdg)}
+                    {formatSdgCompact(paymentCalc.changeAmountSdg, locale)}
                   </strong>
                 </div>
               )}
@@ -1042,7 +1053,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
                     {isArabic ? 'المتبقي آجل:' : 'Credit Remaining:'}
                   </span>
                   <strong className="font-mono text-[var(--bm-danger-fg)]">
-                    {formatSdg(paymentCalc.remainingAmountSdg)}
+                    {formatSdgCompact(paymentCalc.remainingAmountSdg, locale)}
                   </strong>
                 </div>
               )}

@@ -88,6 +88,17 @@
   --bm-ring: #d95d1e;
   --bm-scrim: rgba(7, 38, 34, 0.56);
 
+  /* Architectural Signature Sidebar Tokens (Deep Nile Pine) */
+  --bm-sidebar-bg: #0b3b36;
+  --bm-sidebar-bg-deep: #072925;
+  --bm-sidebar-hover: rgba(255, 255, 255, 0.075);
+  --bm-sidebar-active: rgba(255, 255, 255, 0.14);
+  --bm-sidebar-border: rgba(255, 255, 255, 0.1);
+  --bm-sidebar-fg: #f8fbfa;
+  --bm-sidebar-muted: rgba(235, 245, 242, 0.72);
+  --bm-sidebar-subtle: rgba(210, 232, 226, 0.48);
+  --bm-sidebar-accent: #f59e0b;
+
   --bm-radius-sm: 0.375rem;
   --bm-radius-md: 0.5rem;
   --bm-radius-lg: 0.75rem;
@@ -168,4 +179,15 @@
 
   --bm-ring: #f59e0b;
   --bm-scrim: rgba(4, 12, 11, 0.74);
+
+  /* Architectural Signature Sidebar Tokens (Deep Pine Obsidian) */
+  --bm-sidebar-bg: #0a1715;
+  --bm-sidebar-bg-deep: #06100e;
+  --bm-sidebar-hover: rgba(240, 247, 245, 0.06);
+  --bm-sidebar-active: rgba(245, 158, 11, 0.15);
+  --bm-sidebar-border: #1b2f2b;
+  --bm-sidebar-fg: #f0f7f5;
+  --bm-sidebar-muted: #98b1ac;
+  --bm-sidebar-subtle: #647e79;
+  --bm-sidebar-accent: #fbbf24;
 }
