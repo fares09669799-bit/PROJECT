@@ -286,70 +286,81 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
           </>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label={isArabic ? 'تصفية حسب المخبز' : 'Filter by bakery'}
-              value={selectedBakeryId}
-              onChange={(e) => {
-                setSelectedBakeryId(e.target.value);
-                setSelectedBranchId('all');
-              }}
-              className="min-h-9 rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 text-xs font-semibold text-[var(--bm-fg)]"
-            >
-              <option value="all">{isArabic ? 'جميع المخابز' : 'All Bakeries'}</option>
-              {(scopedDataset?.bakeries ?? []).map((bk) => (
-                <option key={bk.id} value={bk.id}>
-                  {bk.name} ({bk.code})
-                </option>
-              ))}
-            </select>
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <select
+                aria-label={isArabic ? 'تصفية حسب المخبز' : 'Filter by bakery'}
+                value={selectedBakeryId}
+                onChange={(e) => {
+                  setSelectedBakeryId(e.target.value);
+                  setSelectedBranchId('all');
+                }}
+                className="min-h-9 w-full min-w-0 rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 text-xs font-semibold text-[var(--bm-fg)] sm:w-auto"
+              >
+                <option value="all">{isArabic ? 'جميع المخابز' : 'All Bakeries'}</option>
+                {(scopedDataset?.bakeries ?? []).map((bk) => (
+                  <option key={bk.id} value={bk.id}>
+                    {bk.name} ({bk.code})
+                  </option>
+                ))}
+              </select>
 
-            <select
-              aria-label={isArabic ? 'تصفية حسب الفرع' : 'Filter by branch'}
-              value={effectiveBranchId}
-              onChange={(e) => setSelectedBranchId(e.target.value)}
-              className="min-h-9 rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 text-xs font-semibold text-[var(--bm-fg)]"
-            >
-              <option value="all">{isArabic ? 'جميع الفروع' : 'All Branches'}</option>
-              {availableBranchesForBakery.map((br) => (
-                <option key={br.id} value={br.id}>
-                  {br.name} ({br.code})
-                </option>
-              ))}
-            </select>
-
-            <div className="inline-flex flex-wrap rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5">
-              {(
-                [
-                  ['today', isArabic ? 'اليوم' : 'Today'],
-                  ['7d', isArabic ? '7 أيام' : '7 Days'],
-                  ['month', isArabic ? 'الشهر' : 'Month'],
-                  ['custom', isArabic ? 'مخصص' : 'Custom'],
-                  ['all', isArabic ? 'الكل' : 'All'],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setDatePreset(key)}
-                  className={`min-h-8 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-[background-color,color] duration-150 ${
-                    datePreset === key
-                      ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)]'
-                      : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+              <select
+                aria-label={isArabic ? 'تصفية حسب الفرع' : 'Filter by branch'}
+                value={effectiveBranchId}
+                onChange={(e) => setSelectedBranchId(e.target.value)}
+                className="min-h-9 w-full min-w-0 rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 text-xs font-semibold text-[var(--bm-fg)] sm:w-auto"
+              >
+                <option value="all">{isArabic ? 'جميع الفروع' : 'All Branches'}</option>
+                {availableBranchesForBakery.map((br) => (
+                  <option key={br.id} value={br.id}>
+                    {br.name} ({br.code})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <Button variant="secondary" size="sm" onClick={() => void refresh()}>
-              <RefreshCw
-                aria-hidden="true"
-                className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-              />
-              {isArabic ? 'تحديث' : 'Refresh'}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="grid min-w-0 flex-1 grid-cols-5 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 sm:inline-flex sm:flex-none">
+                {(
+                  [
+                    ['today', isArabic ? 'اليوم' : 'Today'],
+                    ['7d', isArabic ? '7 أيام' : '7 Days'],
+                    ['month', isArabic ? 'الشهر' : 'Month'],
+                    ['custom', isArabic ? 'مخصص' : 'Custom'],
+                    ['all', isArabic ? 'الكل' : 'All'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setDatePreset(key)}
+                    className={`min-h-8 cursor-pointer truncate rounded-lg px-1.5 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 sm:px-2.5 sm:text-xs ${
+                      datePreset === key
+                        ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)]'
+                        : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void refresh()}
+                className="shrink-0"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                />
+                <span className="hidden sm:inline">
+                  {isArabic ? 'تحديث' : 'Refresh'}
+                </span>
+              </Button>
+            </div>
           </div>
         }
       />

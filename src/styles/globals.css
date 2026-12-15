@@ -18,7 +18,8 @@
 
   body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
     background-color: var(--bm-bg);
     color: var(--bm-fg);
     transition: background-color var(--bm-duration-base) var(--bm-ease-out),

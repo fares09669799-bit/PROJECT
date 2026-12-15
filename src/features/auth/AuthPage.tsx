@@ -111,60 +111,63 @@ export function AuthPage({
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bm-bg)] p-4 sm:p-6">
+    <div className="flex min-h-dvh flex-col items-center justify-start bg-[var(--bm-bg)] px-4 py-6 sm:justify-center sm:p-6">
       <div className="w-full max-w-[440px] space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <img
-              src="/icons/icon.svg"
-              alt="BakeManager"
-              width={42}
-              height={42}
-              className="h-10 w-10 shrink-0 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-1.5"
-            />
-            <div className="min-w-0">
-              <h1 translate="no" className="text-lg font-bold tracking-tight text-[var(--bm-fg)]">
-                BakeManager V2.0
-              </h1>
-              <p className="text-xs text-[var(--bm-fg-muted)]">
-                {isArabic ? 'منصة إدارة المخابز البلدية · SDG' : 'Enterprise Bakery ERP/POS · SDG'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
+        <header className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <Badge tone={isOnline ? 'success' : 'danger'} dot>
               {isOnline ? (isArabic ? 'متصل' : 'Online') : isArabic ? 'غير متصل' : 'Offline'}
             </Badge>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onToggleTheme}
-              aria-label={
-                resolvedTheme === 'dark'
-                  ? isArabic
-                    ? 'التبديل إلى الوضع الفاتح'
-                    : 'Switch to light mode'
-                  : isArabic
-                    ? 'التبديل إلى الوضع الداكن'
-                    : 'Switch to dark mode'
-              }
-            >
-              {resolvedTheme === 'dark' ? (
-                <Sun aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent-text)]" />
-              ) : (
-                <Moon aria-hidden="true" className="h-4 w-4" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onToggleLocale}
-              aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
-            >
-              <Globe aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>{isArabic ? 'EN' : 'عربي'}</span>
-            </Button>
+
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onToggleTheme}
+                aria-label={
+                  resolvedTheme === 'dark'
+                    ? isArabic
+                      ? 'التبديل إلى الوضع الفاتح'
+                      : 'Switch to light mode'
+                    : isArabic
+                      ? 'التبديل إلى الوضع الداكن'
+                      : 'Switch to dark mode'
+                }
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent-text)]" />
+                ) : (
+                  <Moon aria-hidden="true" className="h-4 w-4" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onToggleLocale}
+                aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
+              >
+                <Globe aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>{isArabic ? 'EN' : 'عربي'}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-3 shadow-[var(--bm-shadow-xs)]">
+            <img
+              src="/icons/icon.svg"
+              alt="BakeManager"
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-1.5"
+            />
+            <div className="min-w-0">
+              <h1 translate="no" className="text-base font-bold tracking-tight text-[var(--bm-fg)] sm:text-lg">
+                BakeManager V2.0
+              </h1>
+              <p className="truncate text-xs text-[var(--bm-fg-muted)]">
+                {isArabic ? 'منصة إدارة المخابز البلدية · SDG' : 'Enterprise Bakery ERP/POS · SDG'}
+              </p>
+            </div>
           </div>
         </header>
 
@@ -277,6 +280,8 @@ export function AuthPage({
                   required
                   spellCheck={false}
                   autoComplete="email"
+                  dir="ltr"
+                  className={isArabic ? 'text-end' : 'text-start'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@bakery.sd…"
@@ -354,6 +359,8 @@ export function AuthPage({
                   required
                   spellCheck={false}
                   autoComplete="email"
+                  dir="ltr"
+                  className={isArabic ? 'text-end' : 'text-start'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="owner@bakery.sd…"

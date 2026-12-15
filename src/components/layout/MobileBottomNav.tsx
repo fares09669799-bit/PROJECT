@@ -5,6 +5,7 @@ import {
   FileBarChart2,
   Flame,
   LayoutDashboard,
+  LayoutGrid,
   Receipt,
   RefreshCw,
   ShieldCheck,
@@ -23,6 +24,7 @@ interface MobileBottomNavProps {
   activeSection: ShellNavSectionId;
   locale: AppLocale;
   onSelectSection: (section: ShellNavSectionId) => void;
+  onOpenMenu: () => void;
 }
 
 const SECTION_ICONS: Record<ShellNavSectionId, LucideIcon> = {
@@ -61,20 +63,48 @@ const SHORT_LABELS: Record<ShellNavSectionId, { ar: string; en: string }> = {
   'devices-provisioning': { ar: 'الأجهزة', en: 'Devices' },
 };
 
+const PRIORITY_MOBILE_ORDER: readonly ShellNavSectionId[] = [
+  'owner-dashboard',
+  'pos-terminal',
+  'cash-shifts',
+  'reports-center',
+  'sync-center',
+];
+
 export function MobileBottomNav({
   items,
   activeSection,
   locale,
   onSelectSection,
+  onOpenMenu,
 }: MobileBottomNavProps) {
   const isArabic = locale === 'ar';
+
+  const hasOverflowDrawer = items.length > 5;
+  const visibleItems: readonly ShellNavItem[] = hasOverflowDrawer
+    ? (() => {
+        const picked: ShellNavItem[] = [];
+        for (const id of PRIORITY_MOBILE_ORDER) {
+          const found = items.find((i) => i.id === id);
+          if (found && picked.length < 4) picked.push(found);
+        }
+        for (const item of items) {
+          if (picked.length >= 4) break;
+          if (!picked.some((p) => p.id === item.id)) picked.push(item);
+        }
+        return picked;
+      })()
+    : items;
+
+  const isDrawerSectionActive =
+    hasOverflowDrawer && !visibleItems.some((item) => item.id === activeSection);
 
   return (
     <nav
       aria-label={isArabic ? 'التنقل السريع' : 'Mobile Navigation'}
-      className="fixed inset-x-0 bottom-0 z-20 flex snap-x gap-1 overflow-x-auto border-t border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex items-stretch gap-1 border-t border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
     >
-      {items.map((item) => {
+      {visibleItems.map((item) => {
         const isActive = item.id === activeSection;
         const Icon = SECTION_ICONS[item.id];
         const shortLabel = SHORT_LABELS[item.id];
@@ -84,7 +114,7 @@ export function MobileBottomNav({
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelectSection(item.id)}
-            className={`flex min-h-11 min-w-[70px] shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 ${
+            className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 ${
               isActive
                 ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)]'
                 : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
@@ -95,6 +125,22 @@ export function MobileBottomNav({
           </button>
         );
       })}
+
+      {hasOverflowDrawer && (
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          aria-label={isArabic ? 'عرض كافة الأقسام' : 'Open all sections'}
+          className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 ${
+            isDrawerSectionActive
+              ? 'bg-[var(--bm-accent-soft)] text-[var(--bm-accent-text)]'
+              : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-subtle)] hover:text-[var(--bm-fg)]'
+          }`}
+        >
+          <LayoutGrid aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span className="max-w-full truncate">{isArabic ? 'المزيد' : 'More'}</span>
+        </button>
+      )}
     </nav>
   );
 }

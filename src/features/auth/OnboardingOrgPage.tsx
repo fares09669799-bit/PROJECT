@@ -34,7 +34,7 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bm-bg)] p-4 sm:p-6">
+    <div className="flex min-h-dvh items-start justify-center bg-[var(--bm-bg)] px-4 py-6 sm:items-center sm:p-6">
       <div className="w-full max-w-lg space-y-4">
         <Card
           title={isArabic ? 'تأسيس المؤسسة (Organization Onboarding)' : 'Create Organization'}
@@ -77,6 +77,8 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
                 required
                 name="orgCode"
                 spellCheck={false}
+                dir="ltr"
+                className={isArabic ? 'text-end' : 'text-start'}
                 minLength={2}
                 value={orgCode}
                 onChange={(e) => setOrgCode(e.target.value.toUpperCase())}
@@ -84,8 +86,8 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
               />
             </FieldWrapper>
 
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy} className="flex-1">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="submit" size="lg" disabled={busy} className="w-full sm:flex-1">
                 {busy
                   ? isArabic
                     ? 'جاري التأسيس…'

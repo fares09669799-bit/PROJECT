@@ -383,7 +383,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
       {/* Main Split: 15-Report Sidebar Selector + Active Report Surface */}
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Left/Start Report Selector (15 Reports) */}
-        <div className="space-y-4 xl:col-span-4 2xl:col-span-3">
+        <div className="min-w-0 space-y-4 xl:col-span-4 2xl:col-span-3">
           {/* Compact Select on mobile */}
           <div className="xl:hidden">
             <label className="mb-1.5 block text-xs font-bold text-stone-700">
@@ -450,7 +450,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
         </div>
 
         {/* Active Report Content */}
-        <div className="space-y-4 xl:col-span-8 2xl:col-span-9">
+        <div className="min-w-0 space-y-4 xl:col-span-8 2xl:col-span-9">
           {!report ? (
             <Card>
               <p className="py-10 text-center text-sm text-stone-500">
