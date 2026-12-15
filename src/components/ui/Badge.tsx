@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info';
 
 interface BadgeProps {
   tone?: BadgeTone;
@@ -12,6 +12,8 @@ interface BadgeProps {
 const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral:
     'bg-[var(--bm-surface-subtle)] text-[var(--bm-fg-muted)] border-[var(--bm-border)]',
+  accent:
+    'bg-[var(--bm-accent-soft)] text-[var(--bm-accent-text)] border-[var(--bm-accent-border)]',
   success:
     'bg-[var(--bm-success-bg)] text-[var(--bm-success-fg)] border-[var(--bm-success-border)]',
   warning:
@@ -24,6 +26,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
   neutral: 'bg-[var(--bm-fg-subtle)]',
+  accent: 'bg-[var(--bm-accent)]',
   success: 'bg-[var(--bm-success-dot)]',
   warning: 'bg-[var(--bm-warning-dot)]',
   danger: 'bg-[var(--bm-danger-dot)]',

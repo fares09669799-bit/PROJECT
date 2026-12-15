@@ -61,6 +61,16 @@
   --bm-info-border: #bae6fd;
   --bm-info-dot: #0284c7;
 
+  /* Data Visualization Tokens (WCAG-readable on light surfaces) */
+  --bm-chart-sales: #9a440d;
+  --bm-chart-cogs: #d97706;
+  --bm-chart-expenses: #64748b;
+  --bm-chart-profit: #059669;
+  --bm-chart-bank: #0284c7;
+  --bm-chart-credit: #c2410c;
+  --bm-chart-waste: #e11d48;
+  --bm-chart-production: #b45309;
+
   /* Layer 3: Elevation, Radius, Layout & Motion */
   --bm-shadow-xs: 0 1px 2px rgba(24, 21, 18, 0.04);
   --bm-shadow-sm: 0 1px 3px rgba(24, 21, 18, 0.06), 0 1px 2px rgba(24, 21, 18, 0.03);
@@ -124,6 +134,16 @@
   --bm-info-fg: #7dd3fc;
   --bm-info-border: rgba(14, 165, 233, 0.34);
   --bm-info-dot: #38bdf8;
+
+  /* Data Visualization Tokens (High-contrast on dark surfaces) */
+  --bm-chart-sales: #f59e0b;
+  --bm-chart-cogs: #fbbf24;
+  --bm-chart-expenses: #94a3b8;
+  --bm-chart-profit: #34d399;
+  --bm-chart-bank: #38bdf8;
+  --bm-chart-credit: #fb923c;
+  --bm-chart-waste: #fb7185;
+  --bm-chart-production: #fcd34d;
 
   --bm-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
   --bm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.42);

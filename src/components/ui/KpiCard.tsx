@@ -6,8 +6,10 @@ interface KpiCardProps {
   label: string;
   value: string | number;
   hint?: string;
+  badge?: ReactNode;
   icon?: ReactNode;
   tone?: KpiTone;
+  highlight?: boolean;
   className?: string;
 }
 
@@ -31,16 +33,24 @@ export function KpiCard({
   label,
   value,
   hint,
+  badge,
   icon,
   tone = 'neutral',
+  highlight = false,
   className = '',
 }: KpiCardProps) {
   return (
     <div
-      className={`rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-4 shadow-[var(--bm-shadow-xs)] ${className}`}
+      className={`rounded-2xl border bg-[var(--bm-surface)] p-4 transition-[border-color,box-shadow] duration-150 ${
+        highlight
+          ? 'border-[var(--bm-accent-border)] shadow-[var(--bm-shadow-sm)]'
+          : 'border-[var(--bm-border)] shadow-[var(--bm-shadow-xs)]'
+      } ${className}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-semibold text-[var(--bm-fg-muted)]">{label}</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-[var(--bm-fg-muted)]">{label}</p>
+        </div>
         {icon && (
           <span
             aria-hidden="true"
@@ -50,10 +60,17 @@ export function KpiCard({
           </span>
         )}
       </div>
-      <p className={`mt-2 text-xl font-bold tracking-tight tabular-nums ${VALUE_TONES[tone]}`}>
-        {value}
-      </p>
-      {hint && <p className="mt-1 text-[11px] leading-relaxed text-[var(--bm-fg-subtle)]">{hint}</p>}
+      <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
+        <p
+          className={`font-bold tracking-tight tabular-nums ${
+            highlight ? 'text-2xl' : 'text-xl'
+          } ${VALUE_TONES[tone]}`}
+        >
+          {value}
+        </p>
+        {badge}
+      </div>
+      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--bm-fg-subtle)]">{hint}</p>}
     </div>
   );
 }
