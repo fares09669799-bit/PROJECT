@@ -326,15 +326,25 @@ function localizeEdgeErrorMessage(raw: string): string {
   if (lower.includes('do not belong to this organization')) {
     return 'المخبز أو الفرع المحدد لا يتبع للمؤسسة النشطة.';
   }
+  if (lower.includes('permission denied')) {
+    return `خطأ صلاحيات قاعدة البيانات أثناء إنشاء العضوية (${raw}).`;
+  }
   return raw;
 }
 
-async function extractEdgeFunctionErrorMessage(error: unknown): Promise<string> {
+async function extractEdgeFunctionErrorMessage(error: unknown, response?: Response): Promise<string> {
+  const candidates: unknown[] = [];
   if (error && typeof error === 'object' && 'context' in error) {
-    const context = (error as { context?: unknown }).context;
-    if (context && typeof (context as Response).text === 'function') {
+    candidates.push((error as { context?: unknown }).context);
+  }
+  if (response) {
+    candidates.push(response);
+  }
+
+  for (const candidate of candidates) {
+    if (candidate && typeof (candidate as Response).text === 'function') {
       try {
-        const res = context as Response;
+        const res = candidate as Response;
         const text = await (typeof res.clone === 'function' ? res.clone().text() : res.text());
         if (text) {
           try {
@@ -353,7 +363,7 @@ async function extractEdgeFunctionErrorMessage(error: unknown): Promise<string> 
           }
         }
       } catch {
-        // Fallback to error.message below
+        // Try next candidate or fallback below
       }
     }
   }
@@ -372,12 +382,12 @@ export async function createStaffUserViaEdge(
     throw new Error('لا توجد جلسة مصادقة نشطة؛ يرجى تسجيل الدخول أولاً.');
   }
 
-  const { data, error } = await supabase.functions.invoke('admin-create-user', {
+  const { data, error, response } = await supabase.functions.invoke('admin-create-user', {
     body: payload,
   });
 
   if (error) {
-    throw new Error(await extractEdgeFunctionErrorMessage(error));
+    throw new Error(await extractEdgeFunctionErrorMessage(error, response));
   }
   if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
     throw new Error(localizeEdgeErrorMessage(data.error));
