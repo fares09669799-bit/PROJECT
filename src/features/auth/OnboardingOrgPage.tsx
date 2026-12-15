@@ -34,41 +34,43 @@ export function OnboardingOrgPage({ locale }: OnboardingOrgPageProps) {
   };
 
   return (
-    <div className="grid min-h-dvh bg-[var(--bm-bg)] text-[var(--bm-fg)] lg:grid-cols-12">
-      <aside className="relative hidden overflow-hidden bg-[#141619] text-[#f7f7f5] lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
-        <img
-          src={authHeroImg}
-          alt="BakeManager"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0b0c0e]/92 via-[#0b0c0e]/45 to-[#0b0c0e]/60"
-        />
-        <div className="relative z-10 flex items-center gap-3 px-9 pt-9">
+    <div className="grid min-h-dvh bg-[var(--bm-surface)] text-[var(--bm-fg)] lg:grid-cols-12">
+      <aside className="hidden bg-[var(--bm-surface)] p-4 lg:col-span-5 lg:flex">
+        <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[22px] bg-[#0B3B36] text-[#FFFDF9]">
           <img
-            src="/icons/icon.svg"
+            src={authHeroImg}
             alt="BakeManager"
-            width={36}
-            height={36}
-            className="h-9 w-9 rounded-lg border border-white/15"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-90 brightness-[1.03] saturate-[1.06]"
           />
-          <span translate="no" className="font-display text-base font-bold text-white">
-            BakeManager
-          </span>
-        </div>
-        <div className="relative z-10 space-y-3 px-9 pb-10">
-          <h1 className="font-display bm-heading-balance text-2xl font-bold leading-snug text-white">
-            {isArabic
-              ? 'أسّس مؤسستك وابدأ إدارة فروعك فوراً.'
-              : 'Initialize your organization and launch branch operations.'}
-          </h1>
-          <p className="text-xs leading-relaxed text-white/75">
-            {isArabic
-              ? 'سيتم تهيئة العملة SDG وتوقيت Africa/Khartoum وعزل البيانات المحاسبي تلقائياً.'
-              : 'Currency (SDG), Africa/Khartoum timezone, and tenant isolation are provisioned automatically.'}
-          </p>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#062420]/94 via-[#0B3B36]/45 to-[#0B3B36]/25"
+          />
+          <div className="relative z-10 flex items-center gap-3 px-8 pt-8">
+            <img
+              src="/icons/icon.svg"
+              alt="BakeManager"
+              width={38}
+              height={38}
+              className="h-9.5 w-9.5 rounded-xl border border-white/20"
+            />
+            <span translate="no" className="font-display text-base font-bold text-white">
+              BakeManager
+            </span>
+          </div>
+          <div className="relative z-10 space-y-3 px-8 pb-9">
+            <h1 className="font-display bm-heading-balance text-2xl font-bold leading-snug text-white">
+              {isArabic
+                ? 'أسّس مؤسستك وابدأ إدارة فروعك فوراً.'
+                : 'Initialize your organization and launch branch operations.'}
+            </h1>
+            <p className="text-xs leading-relaxed text-white/80">
+              {isArabic
+                ? 'سيتم تهيئة العملة SDG وتوقيت Africa/Khartoum وعزل البيانات المحاسبي تلقائياً.'
+                : 'Currency (SDG), Africa/Khartoum timezone, and tenant isolation are provisioned automatically.'}
+            </p>
+          </div>
         </div>
       </aside>
 

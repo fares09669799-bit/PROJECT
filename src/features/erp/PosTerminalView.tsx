@@ -684,7 +684,7 @@ export function PosTerminalView({ locale }: PosTerminalViewProps) {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <BranchSelector
         locale={locale}
         branches={branches}

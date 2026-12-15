@@ -21,6 +21,20 @@ export function formatSdgCurrency(amount: number, locale: AppLocale = 'ar'): str
 export const formatSdg = formatSdgCurrency;
 
 /**
+ * Compact SDG display for high-density executive KPIs and reconciliation tables
+ * (avoids redundant dual-suffix wrapping while preserving exact 2-decimal precision).
+ */
+export function formatSdgCompact(amount: number, locale: AppLocale = 'ar'): string {
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  const intlLocale = locale === 'ar' ? 'ar-SD' : 'en-US';
+  const formattedNumber = new Intl.NumberFormat(intlLocale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safeAmount);
+  return locale === 'ar' ? `${formattedNumber} ج.س` : `${formattedNumber} ${SDG_CURRENCY_CODE}`;
+}
+
+/**
  * Computes loaf sale total deterministically: Total = Quantity * Unit Price.
  * Rounds to 2 decimal places for exact SDG representation.
  */

@@ -17,17 +17,17 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div
-      className={`flex flex-wrap items-end justify-between gap-4 border-b border-[var(--bm-border)] pb-4 ${className}`}
+      className={`flex flex-wrap items-end justify-between gap-4 border-b border-[var(--bm-border-subtle)] pb-5 ${className}`}
     >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="font-display bm-heading-balance text-xl font-bold tracking-tight text-[var(--bm-fg)] sm:text-2xl">
+          <h2 className="font-display bm-heading-balance text-[22px] font-bold leading-tight tracking-tight text-[var(--bm-fg)] sm:text-[26px]">
             {title}
           </h2>
           {badges}
         </div>
         {description && (
-          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[var(--bm-fg-muted)] sm:text-[13px]">
+          <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-[var(--bm-fg-muted)] sm:text-[13px]">
             {description}
           </p>
         )}

@@ -237,64 +237,47 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={isArabic ? 'مركز التقارير والتصدير' : 'Reports & Export Center'}
-        description={
-          isArabic
-            ? '15 تقريراً معتمداً · قطع يومي Africa/Khartoum · تصدير PDF وExcel'
-            : 'All 15 SRS Reports · Africa/Khartoum Cutoff · RTL PDF & Excel'
-        }
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowPdfPreview(true)}
-              disabled={!report}
-            >
-              <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-              {isArabic ? 'معاينة PDF' : 'PDF Preview'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handlePrintPdf}
-              disabled={!report}
-            >
-              <Printer aria-hidden="true" className="h-3.5 w-3.5" />
-              {isArabic ? 'طباعة PDF' : 'Print PDF'}
-            </Button>
-            <Button size="sm" onClick={handleExportExcel} disabled={!report}>
-              <FileSpreadsheet aria-hidden="true" className="h-3.5 w-3.5" />
-              {isArabic ? 'تصدير Excel' : 'Export Excel'}
-            </Button>
-          </>
-        }
-      />
+    <div className="space-y-8">
+      <div className="space-y-5">
+        <PageHeader
+          title={isArabic ? 'مركز التقارير والتصدير' : 'Reports & Export Center'}
+          description={
+            isArabic
+              ? '15 تقريراً معتمداً · قطع يومي Africa/Khartoum · تصدير PDF وExcel'
+              : 'All 15 SRS Reports · Africa/Khartoum Cutoff · RTL PDF & Excel'
+          }
+          actions={
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowPdfPreview(true)}
+                disabled={!report}
+              >
+                <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                {isArabic ? 'معاينة PDF' : 'PDF Preview'}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handlePrintPdf}
+                disabled={!report}
+              >
+                <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+                {isArabic ? 'طباعة PDF' : 'Print PDF'}
+              </Button>
+              <Button size="sm" onClick={handleExportExcel} disabled={!report}>
+                <FileSpreadsheet aria-hidden="true" className="h-3.5 w-3.5" />
+                {isArabic ? 'تصدير Excel' : 'Export Excel'}
+              </Button>
+            </>
+          }
+        />
 
-      {errorMsg && <AlertBanner tone="error">{errorMsg}</AlertBanner>}
-      {exportNotice && (
-        <AlertBanner tone="success">
-          <div className="flex items-center justify-between gap-2">
-            <span>{exportNotice}</span>
-            <button
-              type="button"
-              onClick={() => setExportNotice(null)}
-              aria-label={isArabic ? 'إغلاق الإشعار' : 'Dismiss notice'}
-              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md hover:bg-black/5"
-            >
-              <X aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </AlertBanner>
-      )}
-
-      {/* Semantic Filter Toolbar */}
-      <div className="rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-4 shadow-[var(--bm-shadow-xs)]">
+        {/* Unboxed Semantic Filter Toolbar */}
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
+            <label className="mb-1.5 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'المخبز' : 'Bakery'}
             </label>
             <select
@@ -303,7 +286,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                 setSelectedBakeryId(e.target.value);
                 setSelectedBranchId('all');
               }}
-              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 text-xs font-medium text-[var(--bm-fg)]"
+              className="min-h-9 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 text-xs font-medium text-[var(--bm-fg)] transition-colors hover:border-[var(--bm-border-strong)]"
             >
               <option value="all">{isArabic ? 'جميع المخابز' : 'All Bakeries'}</option>
               {(scopedDataset?.bakeries ?? []).map((bk) => (
@@ -315,13 +298,13 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
+            <label className="mb-1.5 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'نطاق الفرع' : 'Branch Scope'}
             </label>
             <select
               value={effectiveBranchId}
               onChange={(e) => setSelectedBranchId(e.target.value)}
-              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 text-xs font-medium text-[var(--bm-fg)]"
+              className="min-h-9 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 text-xs font-medium text-[var(--bm-fg)] transition-colors hover:border-[var(--bm-border-strong)]"
             >
               <option value="all">
                 {isArabic ? 'موحد — جميع الفروع' : 'Consolidated — All Branches'}
@@ -335,26 +318,26 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
+            <label className="mb-1.5 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'من تاريخ (الخرطوم)' : 'From (Khartoum)'}
             </label>
             <input
               type="date"
               value={range.fromDate}
               onChange={(e) => setRange((prev) => ({ ...prev, fromDate: e.target.value }))}
-              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
+              className="min-h-9 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
+            <label className="mb-1.5 block text-[11px] font-medium text-[var(--bm-fg-muted)]">
               {isArabic ? 'إلى تاريخ (الخرطوم)' : 'To (Khartoum)'}
             </label>
             <input
               type="date"
               value={range.toDate}
               onChange={(e) => setRange((prev) => ({ ...prev, toDate: e.target.value }))}
-              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
+              className="min-h-9 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-2.5 text-xs tabular-nums text-[var(--bm-fg)]"
             />
           </div>
 
@@ -371,7 +354,7 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
                 key={k}
                 type="button"
                 onClick={() => applyDatePreset(k)}
-                className="min-h-9 cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-2.5 text-xs font-medium text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]"
+                className="min-h-9 cursor-pointer rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 text-xs font-medium text-[var(--bm-fg-muted)] transition-colors hover:border-[var(--bm-border-strong)] hover:text-[var(--bm-fg)]"
               >
                 {label}
               </button>
@@ -391,6 +374,23 @@ export function ReportsCenterView({ locale }: ReportsCenterViewProps) {
           </div>
         </div>
       </div>
+
+      {errorMsg && <AlertBanner tone="error">{errorMsg}</AlertBanner>}
+      {exportNotice && (
+        <AlertBanner tone="success">
+          <div className="flex items-center justify-between gap-2">
+            <span>{exportNotice}</span>
+            <button
+              type="button"
+              onClick={() => setExportNotice(null)}
+              aria-label={isArabic ? 'إغلاق الإشعار' : 'Dismiss notice'}
+              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md hover:bg-black/5"
+            >
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </AlertBanner>
+      )}
 
       {/* Main Split: 15-Report Sidebar Selector + Active Report Surface */}
       <div className="grid gap-6 xl:grid-cols-12">
