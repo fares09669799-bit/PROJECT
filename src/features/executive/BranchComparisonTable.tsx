@@ -5,7 +5,7 @@ import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import type { BranchExecutiveMetrics, ExecutiveDashboardSnapshot } from '../../domain/reportingEngine';
 import type { AppLocale } from '../../types/common';
-import { formatSdgCurrency } from '../../utils/currency';
+import { formatSdgCompact } from '../../utils/currency';
 
 type SortKey =
   | 'sales'
@@ -132,27 +132,23 @@ export function BranchComparisonTable({
               return (
                 <div
                   key={m.branchId}
-                  className={`p-4 transition-colors ${
+                  className={`p-5 transition-colors ${
                     isSelected ? 'bg-[var(--bm-accent-soft)]' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor: conn?.isOffline
-                              ? 'var(--bm-danger-dot)'
-                              : 'var(--bm-success-dot)',
-                          }}
-                        />
+                      <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-sm font-semibold text-[var(--bm-fg)]">
                           {m.branchName}
                         </p>
+                        {conn?.isOffline && (
+                          <span className="text-[11px] font-semibold text-[var(--bm-danger-fg)]">
+                            · {isArabic ? 'منقطع' : 'Offline'}
+                          </span>
+                        )}
                       </div>
-                      <p className="mt-0.5 text-[11px] text-[var(--bm-fg-muted)]">
+                      <p className="mt-1 text-[11px] text-[var(--bm-fg-muted)]">
                         {m.bakeryName} · <span className="font-mono">{m.branchCode}</span>
                       </p>
                     </div>
@@ -173,7 +169,7 @@ export function BranchComparisonTable({
                         {isArabic ? `المبيعات (${salesSharePct}%)` : `Sales (${salesSharePct}%)`}
                       </span>
                       <span className="font-semibold tabular-nums text-[var(--bm-fg)]">
-                        {formatSdgCurrency(m.totalSalesSdg, locale)}
+                        {formatSdgCompact(m.totalSalesSdg, locale)}
                       </span>
                     </div>
                     <div>
@@ -187,7 +183,7 @@ export function BranchComparisonTable({
                             : 'text-[var(--bm-danger-fg)]'
                         }`}
                       >
-                        {formatSdgCurrency(m.netProfitSdg, locale)}
+                        {formatSdgCompact(m.netProfitSdg, locale)}
                       </span>
                     </div>
                     <div>
@@ -204,7 +200,7 @@ export function BranchComparisonTable({
                         {isArabic ? 'المصروفات + الهالك' : 'OpEx + Waste'}
                       </span>
                       <span className="font-medium tabular-nums text-[var(--bm-danger-fg)]">
-                        {formatSdgCurrency(m.operatingExpensesSdg + m.totalWasteAndLossSdg, locale)}
+                        {formatSdgCompact(m.operatingExpensesSdg + m.totalWasteAndLossSdg, locale)}
                       </span>
                     </div>
                   </div>
@@ -282,37 +278,24 @@ export function BranchComparisonTable({
                         <button
                           type="button"
                           onClick={() => onSelectBranch(isSelected ? 'all' : m.branchId)}
-                          className="group flex cursor-pointer items-center gap-2 text-start"
+                          className="group cursor-pointer text-start"
                         >
-                          <span
-                            aria-hidden="true"
-                            title={
-                              conn?.isOffline
-                                ? isArabic
-                                  ? 'منقطع'
-                                  : 'Offline'
-                                : isArabic
-                                  ? 'متصل'
-                                  : 'Online'
-                            }
-                            className="h-1.5 w-1.5 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor: conn?.isOffline
-                                ? 'var(--bm-danger-dot)'
-                                : 'var(--bm-success-dot)',
-                            }}
-                          />
-                          <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-semibold text-[var(--bm-fg)] group-hover:text-[var(--bm-accent-text)] group-hover:underline">
                               {m.branchName}
-                            </span>{' '}
+                            </span>
                             <span className="font-mono text-[11px] text-[var(--bm-fg-subtle)]">
                               ({m.branchCode})
                             </span>
-                            <span className="block text-[11px] text-[var(--bm-fg-subtle)]">
-                              {m.bakeryName}
-                            </span>
+                            {conn?.isOffline && (
+                              <span className="text-[11px] font-semibold text-[var(--bm-danger-fg)]">
+                                · {isArabic ? 'منقطع' : 'Offline'}
+                              </span>
+                            )}
                           </div>
+                          <span className="mt-0.5 block text-[11px] text-[var(--bm-fg-subtle)]">
+                            {m.bakeryName}
+                          </span>
                         </button>
                       </td>
                       <td className="text-end font-mono tabular-nums text-[var(--bm-fg)]">
@@ -321,9 +304,9 @@ export function BranchComparisonTable({
                       <td className="text-end font-mono tabular-nums text-[var(--bm-fg-muted)]">
                         {m.flourConsumedKg.toLocaleString(numLocale)}
                       </td>
-                      <td className="text-end tabular-nums">
+                      <td className="whitespace-nowrap text-end tabular-nums">
                         <span className="font-semibold text-[var(--bm-fg)]">
-                          {formatSdgCurrency(m.totalSalesSdg, locale)}
+                          {formatSdgCompact(m.totalSalesSdg, locale)}
                         </span>
                         <div className="mt-1 flex items-center justify-end gap-1.5">
                           <div
@@ -341,28 +324,34 @@ export function BranchComparisonTable({
                         </div>
                       </td>
                       <td
-                        className={`text-end font-semibold tabular-nums ${
+                        className={`whitespace-nowrap text-end font-semibold tabular-nums ${
                           m.operatingProfitSdg >= 0
                             ? 'text-[var(--bm-fg)]'
                             : 'text-[var(--bm-danger-fg)]'
                         }`}
                       >
-                        {formatSdgCurrency(m.operatingProfitSdg, locale)}
-                      </td>
-                      <td className="text-end tabular-nums text-[var(--bm-danger-fg)]">
-                        {formatSdgCurrency(m.totalWasteAndLossSdg, locale)}
+                        {formatSdgCompact(m.operatingProfitSdg, locale)}
                       </td>
                       <td
-                        className={`text-end font-semibold tabular-nums ${
+                        className={`whitespace-nowrap text-end tabular-nums ${
+                          m.totalWasteAndLossSdg > 0
+                            ? 'text-[var(--bm-danger-fg)]'
+                            : 'text-[var(--bm-fg-muted)]'
+                        }`}
+                      >
+                        {formatSdgCompact(m.totalWasteAndLossSdg, locale)}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap text-end font-semibold tabular-nums ${
                           m.netProfitSdg >= 0
                             ? 'text-[var(--bm-success-fg)]'
                             : 'text-[var(--bm-danger-fg)]'
                         }`}
                       >
-                        {formatSdgCurrency(m.netProfitSdg, locale)}
+                        {formatSdgCompact(m.netProfitSdg, locale)}
                       </td>
                       <td
-                        className={`text-end font-mono font-semibold tabular-nums ${
+                        className={`whitespace-nowrap text-end font-mono font-semibold tabular-nums ${
                           m.netProfitMarginPct >= 0
                             ? 'text-[var(--bm-success-fg)]'
                             : 'text-[var(--bm-danger-fg)]'
@@ -370,10 +359,10 @@ export function BranchComparisonTable({
                       >
                         {m.netProfitMarginPct.toFixed(1)}%
                       </td>
-                      <td className="text-end tabular-nums text-[var(--bm-fg-muted)]">
-                        <span className="block">{formatSdgCurrency(m.cogsSdg, locale)}</span>
+                      <td className="whitespace-nowrap text-end tabular-nums text-[var(--bm-fg-muted)]">
+                        <span className="block">{formatSdgCompact(m.cogsSdg, locale)}</span>
                         <span className="block text-[10px] text-[var(--bm-fg-subtle)]">
-                          {formatSdgCurrency(m.operatingExpensesSdg, locale)}
+                          {formatSdgCompact(m.operatingExpensesSdg, locale)}
                         </span>
                       </td>
                     </tr>
@@ -382,40 +371,46 @@ export function BranchComparisonTable({
               </tbody>
               <tfoot>
                 <tr className="border-t border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] font-bold text-[var(--bm-fg)]">
-                  <td className="px-3.5 py-3">
+                  <td className="px-4 py-3.5">
                     {isArabic ? 'الإجمالي الموحد (تطابق تام)' : 'Consolidated Total'}
                   </td>
-                  <td className="px-3.5 py-3 text-end font-mono tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-end font-mono tabular-nums">
                     {snapshot.totalLoavesSold.toLocaleString(numLocale)}
                   </td>
-                  <td className="px-3.5 py-3 text-end font-mono tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-end font-mono tabular-nums">
                     {totalFlourKg.toLocaleString(numLocale)}
                   </td>
-                  <td className="px-3.5 py-3 text-end tabular-nums">
-                    {formatSdgCurrency(snapshot.totalSyncedSalesSdg, locale)}
+                  <td className="whitespace-nowrap px-4 py-3.5 text-end tabular-nums">
+                    {formatSdgCompact(snapshot.totalSyncedSalesSdg, locale)}
                   </td>
-                  <td className="px-3.5 py-3 text-end tabular-nums">
-                    {formatSdgCurrency(snapshot.totalOperatingProfitSdg, locale)}
-                  </td>
-                  <td className="px-3.5 py-3 text-end tabular-nums text-[var(--bm-danger-fg)]">
-                    {formatSdgCurrency(snapshot.totalWasteAndLossSdg, locale)}
+                  <td className="whitespace-nowrap px-4 py-3.5 text-end tabular-nums">
+                    {formatSdgCompact(snapshot.totalOperatingProfitSdg, locale)}
                   </td>
                   <td
-                    className={`px-3.5 py-3 text-end tabular-nums ${
+                    className={`whitespace-nowrap px-4 py-3.5 text-end tabular-nums ${
+                      snapshot.totalWasteAndLossSdg > 0
+                        ? 'text-[var(--bm-danger-fg)]'
+                        : 'text-[var(--bm-fg-muted)]'
+                    }`}
+                  >
+                    {formatSdgCompact(snapshot.totalWasteAndLossSdg, locale)}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-4 py-3.5 text-end tabular-nums ${
                       snapshot.totalNetProfitSdg >= 0
                         ? 'text-[var(--bm-success-fg)]'
                         : 'text-[var(--bm-danger-fg)]'
                     }`}
                   >
-                    {formatSdgCurrency(snapshot.totalNetProfitSdg, locale)}
+                    {formatSdgCompact(snapshot.totalNetProfitSdg, locale)}
                   </td>
-                  <td className="px-3.5 py-3 text-end font-mono tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-end font-mono tabular-nums">
                     {snapshot.netProfitMarginPct.toFixed(1)}%
                   </td>
-                  <td className="px-3.5 py-3 text-end tabular-nums text-[var(--bm-fg-muted)]">
-                    <span className="block">{formatSdgCurrency(snapshot.totalCogsSdg, locale)}</span>
+                  <td className="whitespace-nowrap px-4 py-3.5 text-end tabular-nums text-[var(--bm-fg-muted)]">
+                    <span className="block">{formatSdgCompact(snapshot.totalCogsSdg, locale)}</span>
                     <span className="block text-[10px] font-normal">
-                      {formatSdgCurrency(snapshot.totalOperatingExpensesSdg, locale)}
+                      {formatSdgCompact(snapshot.totalOperatingExpensesSdg, locale)}
                     </span>
                   </td>
                 </tr>

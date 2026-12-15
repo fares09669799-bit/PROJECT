@@ -93,7 +93,7 @@ export function AppShell({
 
         <main
           id="main-content"
-          className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8"
+          className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9"
         >
           {children}
         </main>

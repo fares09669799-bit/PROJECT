@@ -7,9 +7,9 @@
   --font-sans: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
   --font-display: "Readex Pro", "IBM Plex Sans Arabic", "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --color-bakery-primary: #141619;
-  --color-bakery-accent: #b45309;
-  --color-bakery-surface: #f7f7f5;
+  --color-bakery-primary: #0b3b36;
+  --color-bakery-accent: #d95d1e;
+  --color-bakery-surface: #f6f8f7;
 }
 
 @layer base {
@@ -79,6 +79,21 @@
   text-wrap: balance;
 }
 
+@keyframes bmFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bm-fade-up {
+  animation: bmFadeUp 220ms var(--bm-ease-out) both;
+}
+
 /* Enterprise Data Table System */
 .bm-table {
   width: 100%;
@@ -92,7 +107,7 @@
 }
 
 .bm-table th {
-  padding: 0.625rem 0.875rem;
+  padding: 0.75rem 1rem;
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--bm-fg-muted);
@@ -100,7 +115,7 @@
 }
 
 .bm-table td {
-  padding: 0.6875rem 0.875rem;
+  padding: 0.875rem 1rem;
   color: var(--bm-fg);
   vertical-align: middle;
 }

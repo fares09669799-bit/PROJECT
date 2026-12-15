@@ -164,9 +164,13 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
               {leftMode === 'financial' ? (
                 <BarChart
                   data={financialChartData}
-                  margin={{ top: 10, right: 8, left: 4, bottom: 4 }}
+                  margin={{ top: 12, right: 10, left: 4, bottom: 6 }}
                 >
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--bm-border)" />
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="3 3"
+                    stroke="var(--bm-border-subtle)"
+                  />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
@@ -185,7 +189,9 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                       `${Number(val ?? 0).toLocaleString(numLocale, { minimumFractionDigits: 2 })} SDG`
                     }
                   />
-                  <Legend wrapperStyle={{ fontSize: 11, color: 'var(--bm-fg-muted)' }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 11, paddingTop: '12px', color: 'var(--bm-fg-muted)' }}
+                  />
                   <Bar
                     dataKey="sales"
                     name={isArabic ? 'المبيعات' : 'Sales'}
@@ -222,9 +228,13 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
               ) : (
                 <BarChart
                   data={operationalChartData}
-                  margin={{ top: 10, right: 8, left: 4, bottom: 4 }}
+                  margin={{ top: 12, right: 10, left: 4, bottom: 6 }}
                 >
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--bm-border)" />
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="3 3"
+                    stroke="var(--bm-border-subtle)"
+                  />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
@@ -241,7 +251,9 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                     cursor={{ fill: 'var(--bm-surface-subtle)', opacity: 0.7 }}
                     formatter={(val: unknown) => Number(val ?? 0).toLocaleString(numLocale)}
                   />
-                  <Legend wrapperStyle={{ fontSize: 11, color: 'var(--bm-fg-muted)' }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 11, paddingTop: '12px', color: 'var(--bm-fg-muted)' }}
+                  />
                   <Bar
                     dataKey="produced"
                     name={isArabic ? 'إنتاج صالح' : 'Sellable'}
@@ -294,7 +306,7 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
         }
       >
         {receiptMix.hasData && (
-          <div className="mb-4 space-y-1.5">
+          <div className="mb-5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--bm-fg-muted)]">
               <span className="inline-flex items-center gap-1.5">
                 <span
@@ -353,13 +365,17 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
             title={isArabic ? 'لا توجد فروع للعرض' : 'No branches to display'}
           />
         ) : (
-          <div className={receiptMix.hasData ? 'h-[248px] w-full' : 'h-[290px] w-full'} dir="ltr">
+          <div className={receiptMix.hasData ? 'h-[244px] w-full' : 'h-[290px] w-full'} dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={paymentChannelChartData}
-                margin={{ top: 10, right: 8, left: 4, bottom: 4 }}
+                margin={{ top: 12, right: 10, left: 4, bottom: 6 }}
               >
-                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--bm-border)" />
+                <CartesianGrid
+                  vertical={false}
+                  strokeDasharray="3 3"
+                  stroke="var(--bm-border-subtle)"
+                />
                 <XAxis
                   dataKey="name"
                   axisLine={false}
@@ -378,7 +394,9 @@ export function DashboardCharts({ snapshot, locale }: DashboardChartsProps) {
                     `${Number(val ?? 0).toLocaleString(numLocale, { minimumFractionDigits: 2 })} SDG`
                   }
                 />
-                <Legend wrapperStyle={{ fontSize: 11, color: 'var(--bm-fg-muted)' }} />
+                <Legend
+                  wrapperStyle={{ fontSize: 11, paddingTop: '12px', color: 'var(--bm-fg-muted)' }}
+                />
                 <Bar
                   dataKey="cash"
                   name={isArabic ? 'نقدي صافي' : 'Net Cash'}

@@ -81,8 +81,8 @@ export function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between gap-2 border-b border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-3.5 backdrop-blur-sm sm:h-14 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between gap-3 border-b border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-4 backdrop-blur-sm sm:h-[58px] sm:px-8 lg:px-10">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <button
             type="button"
             onClick={onOpenMenu}
@@ -98,7 +98,7 @@ export function TopBar({
             </h1>
             <span
               aria-hidden="true"
-              className="hidden h-4 w-px bg-[var(--bm-border)] sm:inline-block"
+              className="hidden h-3.5 w-px bg-[var(--bm-border)] sm:inline-block"
             />
             <div className="flex items-center gap-2 text-xs text-[var(--bm-fg-muted)]">
               <span className="inline-flex shrink-0 items-center gap-1.5 font-medium">
@@ -131,7 +131,7 @@ export function TopBar({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {!pwaState.isStandalone && pwaState.isInstallable && (
             <Button variant="secondary" size="sm" onClick={() => void pwaState.promptInstall()}>
               <Download aria-hidden="true" className="h-3.5 w-3.5" />
@@ -152,16 +152,16 @@ export function TopBar({
           )}
 
           {userName && (
-            <div className="hidden items-center gap-2 pe-2 text-end md:flex">
+            <div className="hidden items-center gap-3 pe-1 text-end md:flex">
               <div className="leading-tight">
-                <p className="max-w-[140px] truncate text-xs font-semibold text-[var(--bm-fg)]">
+                <p className="max-w-[148px] truncate text-xs font-semibold text-[var(--bm-fg)]">
                   {userName}
                 </p>
-                <p className="max-w-[140px] truncate text-[11px] text-[var(--bm-fg-subtle)]">
+                <p className="max-w-[148px] truncate text-[11px] text-[var(--bm-fg-subtle)]">
                   {roleLabelAr}
                 </p>
               </div>
-              <span aria-hidden="true" className="h-5 w-px bg-[var(--bm-border)]" />
+              <span aria-hidden="true" className="h-5 w-px bg-[var(--bm-border-subtle)]" />
             </div>
           )}
 

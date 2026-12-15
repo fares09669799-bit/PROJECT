@@ -21,7 +21,7 @@ export function BranchSelector({
   const current = branches.find((b) => b.id === selectedBranchId) ?? branches[0];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-2.5 shadow-[var(--bm-shadow-xs)]">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-5 py-3">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Building2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--bm-accent)]" />
         <div className="flex min-w-0 flex-wrap items-center gap-2">
