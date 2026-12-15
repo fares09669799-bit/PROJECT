@@ -16,7 +16,7 @@ interface CreateStaffUserPayload {
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -101,10 +101,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonResponse({ error: 'Invalid role_code; must be bakery_manager, branch_manager, or cashier' }, 400);
   }
   if (roleCode === 'bakery_manager' && bakeryIds.length === 0) {
-    return jsonResponse({ error: 'bakery_manager requires at least one bakery_id' }, 400);
+    return jsonResponse(
+      {
+        error: 'bakery_manager requires at least one bakery_id',
+        error_ar: 'يجب تفويض مخبز واحد على الأقل لمدير المخبز (أنشئ مخبزاً أولاً من شاشة المخابز والفروع).',
+      },
+      400,
+    );
   }
   if ((roleCode === 'branch_manager' || roleCode === 'cashier') && branchIds.length === 0) {
-    return jsonResponse({ error: `${roleCode} requires at least one branch_id` }, 400);
+    return jsonResponse(
+      {
+        error: `${roleCode} requires at least one branch_id`,
+        error_ar: 'يجب تعيين فرع واحد على الأقل لمدير الفرع أو البنكجي (أنشئ مخبزاً وفرعاً أولاً من شاشة المخابز والفروع).',
+      },
+      400,
+    );
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
@@ -182,6 +194,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     password,
     email_confirm: true,
     app_metadata: { full_name: fullName },
+    user_metadata: { full_name: fullName, phone },
   });
 
   if (createAuthError || !createdAuth.user) {

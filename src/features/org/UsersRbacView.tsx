@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -109,6 +110,33 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
   const handleCreateUser = async (e: FormEvent) => {
     e.preventDefault();
     if (!orgId) return;
+    if (roleCode === 'bakery_manager' && selectedBakeryIds.length === 0) {
+      setFeedback({
+        tone: 'error',
+        text: isArabic
+          ? bakeries.length === 0
+            ? 'لا توجد مخابز في المؤسسة بعد؛ أنشئ مخبزاً أولاً من شاشة المخابز والفروع.'
+            : 'يرجى تحديد مخبز واحد على الأقل لمدير المخبز.'
+          : bakeries.length === 0
+            ? 'Create at least one bakery before adding a Bakery Manager.'
+            : 'Select at least one bakery for the Bakery Manager.',
+      });
+      return;
+    }
+    if (roleCode !== 'bakery_manager' && selectedBranchIds.length === 0) {
+      setFeedback({
+        tone: 'error',
+        text: isArabic
+          ? branches.length === 0
+            ? 'لا توجد فروع في المؤسسة بعد؛ أنشئ مخبزاً وفرعاً أولاً من شاشة المخابز والفروع.'
+            : 'يرجى تحديد فرع واحد على الأقل لمدير الفرع أو البنكجي.'
+          : branches.length === 0
+            ? 'Create at least one bakery and branch before adding a Branch Manager or Cashier.'
+            : 'Select at least one branch for this staff role.',
+      });
+      return;
+    }
+
     setBusy(true);
     setFeedback(null);
     try {
@@ -194,18 +222,16 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
   );
   const transferRoles = roles.filter((r) => r.code === 'branch_manager' || r.code === 'cashier');
 
+  const missingScopeOptions =
+    (roleCode === 'bakery_manager' && bakeries.length === 0) ||
+    (roleCode !== 'bakery_manager' && branches.length === 0);
+
   return (
     <div className="space-y-6">
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       {canManageUsers && (
@@ -266,48 +292,70 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
               </FieldWrapper>
 
               {roleCode === 'bakery_manager' ? (
-                <div className="space-y-2 rounded-xl border border-amber-100 bg-amber-50/40 p-3 text-xs">
-                  <p className="font-semibold text-stone-800">
+                <div className="space-y-2 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs">
+                  <p className="font-semibold text-[var(--bm-fg)]">
                     {isArabic ? 'تفويض المخابز:' : 'Delegate Bakeries:'}
                   </p>
-                  <div className="flex flex-wrap gap-3">
-                    {bakeries.map((b) => (
-                      <label key={b.id} className="flex items-center gap-1.5">
-                        <input
-                          type="checkbox"
-                          checked={selectedBakeryIds.includes(b.id)}
-                          onChange={() =>
-                            setSelectedBakeryIds((prev) => toggleId(prev, b.id))
-                          }
-                        />
-                        <span>{b.name}</span>
-                      </label>
-                    ))}
-                  </div>
+                  {bakeries.length === 0 ? (
+                    <AlertBanner tone="warning">
+                      {isArabic
+                        ? 'لا توجد مخابز مسجلة حالياً. انتقل إلى «المخابز والفروع» وأنشئ مخبزاً أولاً قبل إضافة مدير مخبز.'
+                        : 'No bakeries found. Create a bakery in Bakeries & Branches first.'}
+                    </AlertBanner>
+                  ) : (
+                    <div className="flex flex-wrap gap-3">
+                      {bakeries.map((b) => (
+                        <label
+                          key={b.id}
+                          className="flex cursor-pointer items-center gap-1.5 text-[var(--bm-fg)]"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedBakeryIds.includes(b.id)}
+                            onChange={() =>
+                              setSelectedBakeryIds((prev) => toggleId(prev, b.id))
+                            }
+                          />
+                          <span>{b.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
-                <div className="space-y-2 rounded-xl border border-amber-100 bg-amber-50/40 p-3 text-xs">
-                  <p className="font-semibold text-stone-800">
+                <div className="space-y-2 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs">
+                  <p className="font-semibold text-[var(--bm-fg)]">
                     {isArabic ? 'تعيين الفروع:' : 'Assign Branches:'}
                   </p>
-                  <div className="flex flex-wrap gap-3">
-                    {branches.map((br) => (
-                      <label key={br.id} className="flex items-center gap-1.5">
-                        <input
-                          type="checkbox"
-                          checked={selectedBranchIds.includes(br.id)}
-                          onChange={() =>
-                            setSelectedBranchIds((prev) => toggleId(prev, br.id))
-                          }
-                        />
-                        <span>{br.name}</span>
-                      </label>
-                    ))}
-                  </div>
+                  {branches.length === 0 ? (
+                    <AlertBanner tone="warning">
+                      {isArabic
+                        ? 'لا توجد فروع مسجلة حالياً. انتقل إلى «المخابز والفروع» وأنشئ مخبزاً وفرعاً أولاً قبل إضافة مدير فرع أو بنكجي.'
+                        : 'No branches found. Create a bakery and branch in Bakeries & Branches first.'}
+                    </AlertBanner>
+                  ) : (
+                    <div className="flex flex-wrap gap-3">
+                      {branches.map((br) => (
+                        <label
+                          key={br.id}
+                          className="flex cursor-pointer items-center gap-1.5 text-[var(--bm-fg)]"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedBranchIds.includes(br.id)}
+                            onChange={() =>
+                              setSelectedBranchIds((prev) => toggleId(prev, br.id))
+                            }
+                          />
+                          <span>{br.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy || loading || missingScopeOptions}>
                 {busy
                   ? isArabic
                     ? 'جاري الإنشاء...'
@@ -414,16 +462,16 @@ export function UsersRbacView({ locale }: UsersRbacViewProps) {
           {members.map((m) => (
             <div
               key={m.orgMembership.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/30 p-3.5 text-sm"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3.5 text-sm"
             >
               <div>
-                <p className="font-bold text-stone-900">
+                <p className="font-bold text-[var(--bm-fg)]">
                   {m.profile.full_name}{' '}
                   <Badge tone={m.orgMembership.status === 'active' ? 'success' : 'danger'}>
                     {m.role.name_ar} · {m.orgMembership.status}
                   </Badge>
                 </p>
-                <p className="mt-0.5 font-mono text-xs text-stone-500">
+                <p className="mt-0.5 font-mono text-xs text-[var(--bm-fg-muted)]">
                   {m.profile.email ?? '—'} · {m.profile.phone ?? '—'}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">

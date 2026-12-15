@@ -303,19 +303,84 @@ export async function listOrgMembers(organizationId: string): Promise<OrgMemberS
   return results;
 }
 
+function localizeEdgeErrorMessage(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (lower.includes('bakery_manager requires at least one bakery_id')) {
+    return 'يجب تفويض مخبز واحد على الأقل لمدير المخبز (أنشئ مخبزاً أولاً من شاشة المخابز والفروع).';
+  }
+  if (lower.includes('requires at least one branch_id')) {
+    return 'يجب تعيين فرع واحد على الأقل لمدير الفرع أو البنكجي (أنشئ مخبزاً وفرعاً أولاً من شاشة المخابز والفروع).';
+  }
+  if (lower.includes('already') || lower.includes('exists') || lower.includes('registered')) {
+    return 'هذا البريد الإلكتروني مسجل مسبقاً في النظام.';
+  }
+  if (lower.includes('password must be at least 8')) {
+    return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+  }
+  if (lower.includes('invalid or expired caller jwt') || lower.includes('missing authorization')) {
+    return 'انتهت صلاحية الجلسة أو رمز التحقق غير صالح؛ يرجى تسجيل الخروج ثم الدخول مجدداً.';
+  }
+  if (lower.includes('only organization_owner')) {
+    return 'صلاحية إنشاء حسابات الموظفين محصورة على مالك المؤسسة النشط.';
+  }
+  if (lower.includes('do not belong to this organization')) {
+    return 'المخبز أو الفرع المحدد لا يتبع للمؤسسة النشطة.';
+  }
+  return raw;
+}
+
+async function extractEdgeFunctionErrorMessage(error: unknown): Promise<string> {
+  if (error && typeof error === 'object' && 'context' in error) {
+    const context = (error as { context?: unknown }).context;
+    if (context && typeof (context as Response).text === 'function') {
+      try {
+        const res = context as Response;
+        const text = await (typeof res.clone === 'function' ? res.clone().text() : res.text());
+        if (text) {
+          try {
+            const parsed = JSON.parse(text) as { error?: unknown; error_ar?: unknown; message?: unknown };
+            if (typeof parsed.error_ar === 'string' && parsed.error_ar.trim()) {
+              return parsed.error_ar.trim();
+            }
+            if (typeof parsed.error === 'string' && parsed.error.trim()) {
+              return localizeEdgeErrorMessage(parsed.error.trim());
+            }
+            if (typeof parsed.message === 'string' && parsed.message.trim()) {
+              return localizeEdgeErrorMessage(parsed.message.trim());
+            }
+          } catch {
+            return localizeEdgeErrorMessage(text);
+          }
+        }
+      } catch {
+        // Fallback to error.message below
+      }
+    }
+  }
+  if (error instanceof Error && error.message) {
+    return localizeEdgeErrorMessage(error.message);
+  }
+  return 'تعذر تنفيذ دالة الخادم admin-create-user.';
+}
+
 export async function createStaffUserViaEdge(
   payload: CreateStaffUserRequest,
 ): Promise<{ user_id: string; email: string; full_name: string; role_code: string }> {
   const supabase = requireSupabase();
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) {
+    throw new Error('لا توجد جلسة مصادقة نشطة؛ يرجى تسجيل الدخول أولاً.');
+  }
+
   const { data, error } = await supabase.functions.invoke('admin-create-user', {
     body: payload,
   });
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error(await extractEdgeFunctionErrorMessage(error));
   }
   if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
-    throw new Error(data.error);
+    throw new Error(localizeEdgeErrorMessage(data.error));
   }
   return data as { user_id: string; email: string; full_name: string; role_code: string };
 }
