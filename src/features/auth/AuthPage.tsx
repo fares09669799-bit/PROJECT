@@ -1,9 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { Globe, KeyRound, Lock, Mail, Moon, ShieldCheck, Sun } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Globe,
+  KeyRound,
+  Lock,
+  Mail,
+  Moon,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
+import authHeroImg from '../../assets/images/auth_bakery_hero_1797324105454.jpg';
 import { AlertBanner } from '../../components/ui/AlertBanner';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import { FieldWrapper, TextInput } from '../../components/ui/Field';
 import { envConfig } from '../../config/env';
 import { useAuth } from '../../services/auth/useAuth';
@@ -69,7 +78,9 @@ export function AuthPage({
     if (password.length < 8) {
       setMessage({
         tone: 'error',
-        text: isArabic ? 'كلمة المرور يجب أن لا تقل عن 8 أحرف.' : 'Password must be at least 8 chars.',
+        text: isArabic
+          ? 'كلمة المرور يجب أن لا تقل عن 8 أحرف.'
+          : 'Password must be at least 8 chars.',
       });
       return;
     }
@@ -110,105 +121,227 @@ export function AuthPage({
     }
   };
 
+  const DirectionArrow = isArabic ? ArrowLeft : ArrowRight;
+
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-start bg-[var(--bm-bg)] px-4 py-6 sm:justify-center sm:p-6">
-      <div className="w-full max-w-[440px] space-y-4">
-        <header className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <Badge tone={isOnline ? 'success' : 'danger'} dot>
-              {isOnline ? (isArabic ? 'متصل' : 'Online') : isArabic ? 'غير متصل' : 'Offline'}
-            </Badge>
+    <div className="grid min-h-dvh bg-[var(--bm-bg)] text-[var(--bm-fg)] lg:grid-cols-12">
+      {/* Editorial Brand Showcase Column (Desktop) */}
+      <aside className="relative hidden overflow-hidden bg-[#141619] text-[#f7f7f5] lg:col-span-6 lg:flex lg:flex-col lg:justify-between xl:col-span-7">
+        <img
+          src={authHeroImg}
+          alt={
+            isArabic
+              ? 'مخبز بلدي حديث بأرغفة طازجة وفرن حجري'
+              : 'Artisan commercial bakery with fresh baladi flatbreads and stone hearth'
+          }
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0b0c0e]/92 via-[#0b0c0e]/45 to-[#0b0c0e]/60"
+        />
 
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onToggleTheme}
-                aria-label={
-                  resolvedTheme === 'dark'
-                    ? isArabic
-                      ? 'التبديل إلى الوضع الفاتح'
-                      : 'Switch to light mode'
-                    : isArabic
-                      ? 'التبديل إلى الوضع الداكن'
-                      : 'Switch to dark mode'
-                }
-              >
-                {resolvedTheme === 'dark' ? (
-                  <Sun aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent-text)]" />
-                ) : (
-                  <Moon aria-hidden="true" className="h-4 w-4" />
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onToggleLocale}
-                aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
-              >
-                <Globe aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>{isArabic ? 'EN' : 'عربي'}</span>
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-3 shadow-[var(--bm-shadow-xs)]">
+        <div className="relative z-10 flex items-center justify-between px-10 pt-9">
+          <div className="flex items-center gap-3">
             <img
               src="/icons/icon.svg"
               alt="BakeManager"
-              width={40}
-              height={40}
-              className="h-10 w-10 shrink-0 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-1.5"
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-lg border border-white/15"
             />
-            <div className="min-w-0">
-              <h1 translate="no" className="text-base font-bold tracking-tight text-[var(--bm-fg)] sm:text-lg">
-                BakeManager V2.0
-              </h1>
-              <p className="truncate text-xs text-[var(--bm-fg-muted)]">
-                {isArabic ? 'منصة إدارة المخابز البلدية · SDG' : 'Enterprise Bakery ERP/POS · SDG'}
+            <div>
+              <p translate="no" className="font-display text-base font-bold tracking-tight text-white">
+                BakeManager
+              </p>
+              <p className="text-[11px] text-white/70">
+                {isArabic ? 'منصة إدارة المخابز متعددة الفروع' : 'Multi-Branch Bakery ERP & POS'}
               </p>
             </div>
           </div>
+
+          <span className="font-mono text-xs text-white/75">SDG · Africa/Khartoum</span>
+        </div>
+
+        <div className="relative z-10 max-w-xl space-y-8 px-10 pb-10">
+          <div className="space-y-3">
+            <h1 className="font-display bm-heading-balance text-3xl font-bold leading-[1.2] tracking-tight text-white xl:text-4xl">
+              {isArabic
+                ? 'إدارة موحدة لشبكة مخابزك — بدقة محاسبية حتى دون اتصال.'
+                : 'Unified operational command for your bakery network — live and offline-first.'}
+            </h1>
+            <p className="text-sm leading-relaxed text-white/78">
+              {isArabic
+                ? 'نقاط بيع فورية، رقابة يومية على الإنتاج والدقيق والهالك، تسوية صناديق الفروع، و15 تقريراً تنفيذياً متطابقاً لحظياً.'
+                : 'High-speed POS counters, flour & production yield control, isolated branch cash shifts, and 15 reconciled executive reports.'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-6 border-t border-white/15 pt-6 text-xs">
+            <div>
+              <p className="font-display text-sm font-semibold text-white">
+                {isArabic ? 'عمل دون إنترنت' : 'Offline-First POS'}
+              </p>
+              <p className="mt-1 leading-relaxed text-white/68">
+                {isArabic
+                  ? 'حفظ محلي فوري ومزامنة تلقائية عند عودة الشبكة'
+                  : 'Local IndexedDB queue with automatic conflict-safe sync'}
+              </p>
+            </div>
+            <div>
+              <p className="font-display text-sm font-semibold text-white">
+                {isArabic ? 'عزل الفروع' : 'Branch Isolation'}
+              </p>
+              <p className="mt-1 leading-relaxed text-white/68">
+                {isArabic
+                  ? 'صناديق ومخازن وصلاحيات مستقلة لكل فرع ومخبز'
+                  : 'Independent ledgers, cash boxes, and RBAC per branch'}
+              </p>
+            </div>
+            <div>
+              <p className="font-display text-sm font-semibold text-white">
+                {isArabic ? 'تطابق مالي تام' : 'Exact Reconciliation'}
+              </p>
+              <p className="mt-1 leading-relaxed text-white/68">
+                {isArabic
+                  ? 'تقارير أرباح وخسائر وتصدير PDF وExcel عربي'
+                  : 'Audited P&L and Arabic RTL PDF & Excel exports'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Focused Sign-In Workspace Column */}
+      <section className="flex min-h-dvh flex-col justify-between bg-[var(--bm-surface)] px-5 py-6 sm:px-10 lg:col-span-6 lg:px-12 xl:col-span-5">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <img
+              src="/icons/icon.svg"
+              alt="BakeManager"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-lg"
+            />
+            <span translate="no" className="font-display text-sm font-bold text-[var(--bm-fg)]">
+              BakeManager
+            </span>
+          </div>
+
+          <div className="hidden items-center gap-2 text-xs text-[var(--bm-fg-muted)] lg:flex">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${
+                isOnline ? 'bg-[var(--bm-success-dot)]' : 'bg-[var(--bm-danger-dot)]'
+              }`}
+            />
+            <span className="font-medium">
+              {isOnline ? (isArabic ? 'متصل بالشبكة' : 'Online') : isArabic ? 'وضع غير متصل' : 'Offline'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-2"
+              onClick={onToggleTheme}
+              aria-label={
+                resolvedTheme === 'dark'
+                  ? isArabic
+                    ? 'التبديل إلى الوضع الفاتح'
+                    : 'Switch to light mode'
+                  : isArabic
+                    ? 'التبديل إلى الوضع الداكن'
+                    : 'Switch to dark mode'
+              }
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun aria-hidden="true" className="h-4 w-4 text-[var(--bm-accent-text)]" />
+              ) : (
+                <Moon aria-hidden="true" className="h-4 w-4" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggleLocale}
+              aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
+            >
+              <Globe aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>{isArabic ? 'EN' : 'عربي'}</span>
+            </Button>
+          </div>
         </header>
 
-        {!envConfig.isSupabaseConfigured && import.meta.env.DEV && (
-          <Card className="border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)]">
-            <div className="space-y-3">
-              <div>
-                <p className="text-sm font-bold text-[var(--bm-fg)]">
-                  {isArabic ? 'معاينة التطوير المحلية (بدون Supabase)' : 'Local Dev Preview (No Supabase)'}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--bm-fg-muted)]">
-                  {isArabic
-                    ? 'متاح في وضع التطوير المحلي فقط عند غياب متغيرات بيئة Supabase.'
-                    : 'Available only in local development builds when Supabase env vars are unset.'}
-                </p>
-              </div>
+        <div className="mx-auto my-auto w-full max-w-[400px] py-8">
+          <div className="mb-6 space-y-1.5">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--bm-fg)]">
+              {tab === 'login'
+                ? isArabic
+                  ? 'تسجيل الدخول'
+                  : 'Sign in to BakeManager'
+                : tab === 'owner-signup'
+                  ? isArabic
+                    ? 'إنشاء حساب مالك جديد'
+                    : 'Create Owner Account'
+                  : isArabic
+                    ? 'فتح الجلسة المحلية'
+                    : 'Unlock Offline Session'}
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--bm-fg-muted)]">
+              {tab === 'login'
+                ? isArabic
+                  ? 'أدخل بيانات حسابك للوصول إلى لوحة التحكم ونقاط البيع.'
+                  : 'Enter your credentials to access your bakery dashboard and POS.'
+                : tab === 'owner-signup'
+                  ? isArabic
+                    ? 'أسّس حساب المالك الرئيسي ثم أضف الفروع والموظفين من الداخل.'
+                    : 'Create your primary owner account to configure branches and staff.'
+                  : isArabic
+                    ? 'استخدم رمز PIN المسجل لهذا الجهاز لمتابعة العمل دون اتصال.'
+                    : 'Enter your provisioned device PIN to continue working offline.'}
+            </p>
+          </div>
+
+          {!envConfig.isSupabaseConfigured && import.meta.env.DEV && (
+            <div className="mb-6 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-4">
+              <p className="font-display text-xs font-bold text-[var(--bm-fg)]">
+                {isArabic ? 'معاينة التطوير المحلية (بدون Supabase)' : 'Local Dev Preview (No Supabase)'}
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--bm-fg-muted)]">
+                {isArabic
+                  ? 'افتح المنصة مباشرة ببيانات تجريبية متكاملة لاختبار كافة الشاشات والعمليات.'
+                  : 'Launch immediately with a complete local bakery dataset to explore all workflows.'}
+              </p>
               <Button
                 type="button"
-                variant="primary"
-                className="w-full"
+                variant="accent"
+                size="md"
+                className="mt-3 w-full"
                 onClick={enterSandboxMode}
               >
-                {isArabic ? 'تشغيل وضع المعاينة المحلي (DEV)' : 'Enter Local Dev Preview'}
+                <span>
+                  {isArabic ? 'تشغيل وضع المعاينة المحلي (DEV)' : 'Enter Local Dev Preview'}
+                </span>
+                <DirectionArrow aria-hidden="true" className="h-4 w-4" />
               </Button>
             </div>
-          </Card>
-        )}
+          )}
 
-        {!envConfig.isSupabaseConfigured && import.meta.env.PROD && (
-          <AlertBanner tone="error">
-            {isArabic
-              ? 'إعدادات الاتصال بقاعدة البيانات (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) غير مهيأة في بيئة الإنتاج.'
-              : 'Supabase connection environment variables are not configured for production.'}
-          </AlertBanner>
-        )}
+          {!envConfig.isSupabaseConfigured && import.meta.env.PROD && (
+            <AlertBanner tone="error" className="mb-5">
+              {isArabic
+                ? 'إعدادات الاتصال بقاعدة البيانات (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) غير مهيأة في بيئة الإنتاج.'
+                : 'Supabase connection environment variables are not configured for production.'}
+            </AlertBanner>
+          )}
 
-        <Card>
           <div
             role="tablist"
             aria-label={isArabic ? 'خيارات تسجيل الدخول' : 'Authentication options'}
-            className="mb-5 grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--bm-border-subtle)] bg-[var(--bm-surface-subtle)] p-1 text-xs font-semibold sm:flex"
+            className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-1 text-xs font-semibold sm:flex"
           >
             <button
               type="button"
@@ -218,10 +351,10 @@ export function AuthPage({
                 setTab('login');
                 setMessage(null);
               }}
-              className={`min-h-9 flex-1 cursor-pointer rounded-lg px-3 py-2 transition-[background-color,color] duration-150 ${
+              className={`min-h-8 flex-1 cursor-pointer rounded-md px-3 py-1.5 transition-colors duration-150 ${
                 tab === 'login'
-                  ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] shadow-[var(--bm-shadow-xs)]'
-                  : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
+                  ? 'bg-[var(--bm-surface)] text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
               {isArabic ? 'تسجيل الدخول' : 'Sign In'}
@@ -234,10 +367,10 @@ export function AuthPage({
                 setTab('owner-signup');
                 setMessage(null);
               }}
-              className={`min-h-9 flex-1 cursor-pointer rounded-lg px-3 py-2 transition-[background-color,color] duration-150 ${
+              className={`min-h-8 flex-1 cursor-pointer rounded-md px-3 py-1.5 transition-colors duration-150 ${
                 tab === 'owner-signup'
-                  ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] shadow-[var(--bm-shadow-xs)]'
-                  : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
+                  ? 'bg-[var(--bm-surface)] text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
               {isArabic ? 'حساب مالك جديد' : 'Owner Sign Up'}
@@ -251,10 +384,10 @@ export function AuthPage({
                   setTab('offline-pin');
                   setMessage(null);
                 }}
-                className={`col-span-2 min-h-9 flex-1 cursor-pointer rounded-lg px-3 py-2 transition-[background-color,color] duration-150 sm:col-span-1 ${
+                className={`col-span-2 min-h-8 flex-1 cursor-pointer rounded-md px-3 py-1.5 transition-colors duration-150 sm:col-span-1 ${
                   tab === 'offline-pin'
-                    ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)] shadow-[var(--bm-shadow-xs)]'
-                    : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
+                    ? 'bg-[var(--bm-surface)] text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                    : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
                 }`}
               >
                 {isArabic ? 'دخول Offline PIN' : 'Offline PIN'}
@@ -284,7 +417,7 @@ export function AuthPage({
                   className={isArabic ? 'text-end' : 'text-start'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@bakery.sd…"
+                  placeholder="name@bakery.sd"
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'كلمة المرور' : 'Password'}>
@@ -320,12 +453,12 @@ export function AuthPage({
 
           {tab === 'owner-signup' && (
             <form onSubmit={(e) => void handleSignup(e)} className="space-y-3.5">
-              <div className="flex items-start gap-2 rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] p-3 text-xs leading-relaxed text-[var(--bm-accent-text)]">
-                <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex items-start gap-2 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--bm-fg-muted)]">
+                <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--bm-accent)]" />
                 <span>
                   {isArabic
-                    ? 'حسابات المدراء والبنكجية يتم إنشاؤها حصراً من لوحة المالك عبر Edge Function بعد تأسيس المؤسسة.'
-                    : 'Staff accounts (Bakery/Branch Managers & Cashiers) are created by the Owner inside the Organization.'}
+                    ? 'حسابات المدراء والبنكجية يتم إنشاؤها حصراً من لوحة المالك بعد تأسيس المؤسسة.'
+                    : 'Staff accounts (Managers & Cashiers) are created by the Owner inside the Organization.'}
                 </span>
               </div>
               <FieldWrapper label={isArabic ? 'الاسم الكامل للمالك' : 'Owner Full Name'}>
@@ -337,7 +470,7 @@ export function AuthPage({
                   autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder={isArabic ? 'مثال: أحمد محمد حسن…' : 'Full name…'}
+                  placeholder={isArabic ? 'مثال: أحمد محمد حسن' : 'Full name'}
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'رقم الهاتف' : 'Phone'}>
@@ -349,7 +482,7 @@ export function AuthPage({
                   className={isArabic ? 'text-end' : 'text-start'}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+249…"
+                  placeholder="+249..."
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'البريد الإلكتروني' : 'Email'}>
@@ -363,7 +496,7 @@ export function AuthPage({
                   className={isArabic ? 'text-end' : 'text-start'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="owner@bakery.sd…"
+                  placeholder="owner@bakery.sd"
                 />
               </FieldWrapper>
               <FieldWrapper
@@ -394,8 +527,8 @@ export function AuthPage({
 
           {tab === 'offline-pin' && hasProvisionedOfflineDevice && (
             <form onSubmit={(e) => void handleOfflinePin(e)} className="space-y-4">
-              <div className="flex items-start gap-2 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--bm-fg-muted)]">
-                <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex items-start gap-2 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--bm-fg-muted)]">
+                <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--bm-accent)]" />
                 <span>
                   {isArabic
                     ? 'أدخل رمز Offline PIN المسجل مسبقاً لهذا الجهاز لفتح الصلاحيات المحلية.'
@@ -427,14 +560,13 @@ export function AuthPage({
               </Button>
             </form>
           )}
-        </Card>
+        </div>
 
-        <p className="text-center text-[11px] text-[var(--bm-fg-subtle)]">
-          {isArabic
-            ? 'عزل كامل بالصلاحيات Supabase RLS · توقيت الخرطوم · العملة SDG'
-            : 'Protected by Supabase RLS · Africa/Khartoum · SDG Currency'}
-        </p>
-      </div>
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--bm-border-subtle)] pt-4 text-[11px] text-[var(--bm-fg-subtle)]">
+          <span>{isArabic ? 'عزل كامل بالصلاحيات RLS' : 'Protected by Supabase RLS'}</span>
+          <span className="font-mono">SDG · Africa/Khartoum</span>
+        </footer>
+      </section>
     </div>
   );
 }

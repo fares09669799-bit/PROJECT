@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
+  ClipboardList,
   FileUp,
   Plus,
   ReceiptText,
@@ -10,9 +11,12 @@ import {
   Wallet,
 } from 'lucide-react';
 import { BranchSelector } from '../../components/erp/BranchSelector';
+import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { FieldWrapper, TextInput } from '../../components/ui/Field';
+import { FieldWrapper, SelectInput, TextInput } from '../../components/ui/Field';
+import { KpiCard } from '../../components/ui/KpiCard';
 import { convertToBaseUnit, round2 } from '../../domain/erpMath';
 import { useAuth } from '../../services/auth/useAuth';
 import {
@@ -462,14 +466,14 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
         selectedBranchId={activeBranchId}
         onSelectBranch={setSelectedBranchId}
         rightSlot={
-          <div className="flex items-center gap-1 rounded-lg bg-stone-100 p-1 text-xs font-semibold">
+          <div className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 text-xs font-medium">
             <button
               type="button"
               onClick={() => setActiveTab('purchases')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
                 activeTab === 'purchases'
-                  ? 'bg-amber-800 text-white'
-                  : 'text-stone-700 hover:bg-white'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
               <ReceiptText className="h-3.5 w-3.5" />
@@ -478,10 +482,10 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
             <button
               type="button"
               onClick={() => setActiveTab('suppliers')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
                 activeTab === 'suppliers'
-                  ? 'bg-amber-800 text-white'
-                  : 'text-stone-700 hover:bg-white'
+                  ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                  : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
               }`}
             >
               <Truck className="h-3.5 w-3.5" />
@@ -492,40 +496,31 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'إجمالي المشتريات المعتمدة' : 'Approved Purchases'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">
-            {formatSdg(approvedPurchasesTotal)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'ذمم الموردين المستحقة (الآجل)' : 'Supplier Payables'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-amber-900 tabular-nums">
-            {formatSdg(totalPayables)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'مسودات بانتظار الاعتماد' : 'Pending Drafts'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">{draftCount}</p>
-        </Card>
+        <KpiCard
+          label={isArabic ? 'إجمالي المشتريات المعتمدة' : 'Approved Purchases'}
+          value={formatSdg(approvedPurchasesTotal)}
+          icon={<ReceiptText className="h-4 w-4" />}
+          tone="neutral"
+        />
+        <KpiCard
+          label={isArabic ? 'ذمم الموردين المستحقة (الآجل)' : 'Supplier Payables'}
+          value={formatSdg(totalPayables)}
+          icon={<Wallet className="h-4 w-4" />}
+          tone={totalPayables > 0 ? 'accent' : 'neutral'}
+          highlight={totalPayables > 0}
+        />
+        <KpiCard
+          label={isArabic ? 'مسودات بانتظار الاعتماد' : 'Pending Drafts'}
+          value={draftCount}
+          icon={<ClipboardList className="h-4 w-4" />}
+          tone={draftCount > 0 ? 'warning' : 'neutral'}
+        />
       </div>
 
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       {activeTab === 'purchases' && (
@@ -542,18 +537,17 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
               <form onSubmit={(e) => void handleCreateDraft(e)} className="space-y-5">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <FieldWrapper label={isArabic ? 'المورد' : 'Supplier'}>
-                    <select
+                    <SelectInput
                       required
                       value={supplierId}
                       onChange={(e) => setSupplierId(e.target.value)}
-                      className="min-h-10 w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 py-2 text-sm text-[var(--bm-fg)] focus-visible:border-[var(--bm-accent)] focus-visible:outline-2 focus-visible:outline-[var(--bm-ring)]"
                     >
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name} ({s.code})
                         </option>
                       ))}
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'رقم الفاتورة' : 'Invoice Number'}>
@@ -565,15 +559,14 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'طريقة السداد' : 'Payment Method'}>
-                    <select
+                    <SelectInput
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value as PurchasePaymentMethod)}
-                      className="min-h-10 w-full rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 py-2 text-sm text-[var(--bm-fg)] focus-visible:border-[var(--bm-accent)] focus-visible:outline-2 focus-visible:outline-[var(--bm-ring)]"
                     >
                       <option value="credit">{isArabic ? 'آجل (على حساب المورد)' : 'Credit (Payable)'}</option>
                       <option value="cash">{isArabic ? 'نقدي من الصندوق' : 'Cash from Drawer'}</option>
                       <option value="partial">{isArabic ? 'سداد جزئي (نقدي + آجل)' : 'Partial (Cash + Credit)'}</option>
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   {paymentMethod === 'partial' && (
@@ -584,13 +577,14 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                         min="0"
                         value={initialPaidAmount}
                         onChange={(e) => setInitialPaidAmount(e.target.value)}
+                        className="font-mono tabular-nums"
                       />
                     </FieldWrapper>
                   )}
 
                   <FieldWrapper label={isArabic ? 'مرفق الفاتورة (صورة / PDF)' : 'Invoice Attachment'}>
-                    <label className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100">
-                      <FileUp className="h-4 w-4 text-amber-800" />
+                    <label className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--bm-fg-muted)] transition-colors hover:border-[var(--bm-accent)] hover:text-[var(--bm-fg)]">
+                      <FileUp className="h-4 w-4 text-[var(--bm-accent)]" />
                       <span>
                         {attachmentPaths.length > 0
                           ? isArabic
@@ -612,10 +606,10 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-stone-700">
+                    <h3 className="text-xs font-semibold text-[var(--bm-fg-muted)]">
                       {isArabic ? 'بنود الفاتورة وتحويل الأوزان' : 'Invoice Lines & Weight Conversion'}
                     </h3>
-                    <Button type="button" variant="secondary" onClick={addDraftLine}>
+                    <Button type="button" variant="secondary" size="sm" onClick={addDraftLine}>
                       <Plus className="h-3.5 w-3.5" />
                       {isArabic ? 'إضافة بند' : 'Add Line'}
                     </Button>
@@ -625,21 +619,20 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                     {draftPreview.rows.map(({ line, mat, lineTotal, baseQty, unitBaseCost, errorMsg }) => (
                       <div
                         key={line.id}
-                        className="rounded-xl border border-stone-200 bg-stone-50/60 p-3.5"
+                        className="rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-3.5"
                       >
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                           <FieldWrapper label={isArabic ? 'المادة الخام' : 'Material'}>
-                            <select
+                            <SelectInput
                               value={line.rawMaterialId}
                               onChange={(e) => updateLine(line.id, { rawMaterialId: e.target.value })}
-                              className="w-full rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900"
                             >
                               {rawMaterials.map((m) => (
                                 <option key={m.id} value={m.id}>
                                   {m.name} ({m.base_unit})
                                 </option>
                               ))}
-                            </select>
+                            </SelectInput>
                           </FieldWrapper>
 
                           <FieldWrapper label={isArabic ? 'الكمية' : 'Qty'}>
@@ -650,23 +643,23 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                               required
                               value={line.quantity}
                               onChange={(e) => updateLine(line.id, { quantity: e.target.value })}
+                              className="font-mono tabular-nums"
                             />
                           </FieldWrapper>
 
                           <FieldWrapper label={isArabic ? 'وحدة الشراء' : 'Purchase Unit'}>
-                            <select
+                            <SelectInput
                               value={line.unit}
                               onChange={(e) =>
                                 updateLine(line.id, { unit: e.target.value as InputMaterialUnit })
                               }
-                              className="w-full rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900"
                             >
                               {INPUT_UNIT_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
                                   {isArabic ? opt.ar : opt.en}
                                 </option>
                               ))}
-                            </select>
+                            </SelectInput>
                           </FieldWrapper>
 
                           <FieldWrapper
@@ -689,6 +682,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                               value={line.unit === 'sack' ? line.actualWeightKg : ''}
                               onChange={(e) => updateLine(line.id, { actualWeightKg: e.target.value })}
                               placeholder={line.unit === 'sack' ? '98.5' : '—'}
+                              className="font-mono tabular-nums"
                             />
                           </FieldWrapper>
 
@@ -700,19 +694,20 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                               required
                               value={line.unitPrice}
                               onChange={(e) => updateLine(line.id, { unitPrice: e.target.value })}
+                              className="font-mono tabular-nums"
                             />
                           </FieldWrapper>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200/70 pt-2.5 text-xs">
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--bm-border-subtle)] pt-2.5 text-xs">
                           {errorMsg ? (
-                            <span className="font-medium text-rose-700">{errorMsg}</span>
+                            <span className="font-medium text-[var(--bm-danger-fg)]">{errorMsg}</span>
                           ) : (
-                            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-stone-600 tabular-nums">
-                              <Scale className="h-3.5 w-3.5 text-amber-800" />
+                            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--bm-fg-muted)] tabular-nums">
+                              <Scale className="h-3.5 w-3.5 text-[var(--bm-accent)]" />
                               <span>
                                 {isArabic ? 'الكمية المخزنية المحولة:' : 'Stock Base Qty:'}{' '}
-                                <strong className="text-stone-900">
+                                <strong className="font-mono text-[var(--bm-fg)]">
                                   {baseQty ?? '—'} {mat?.base_unit ?? ''}
                                 </strong>
                               </span>
@@ -721,7 +716,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                                   <span>·</span>
                                   <span>
                                     {isArabic ? 'تكلفة الوحدة الأساسية:' : 'Base Unit Cost:'}{' '}
-                                    <strong className="text-stone-900">
+                                    <strong className="font-mono text-[var(--bm-fg)]">
                                       {formatSdg(unitBaseCost)} / {mat?.base_unit}
                                     </strong>
                                   </span>
@@ -731,18 +726,21 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                           )}
 
                           <div className="flex items-center gap-3 tabular-nums">
-                            <span className="text-stone-500">
+                            <span className="text-[var(--bm-fg-muted)]">
                               {isArabic ? 'إجمالي البند:' : 'Line Total:'}{' '}
-                              <strong className="text-sm text-stone-900">{formatSdg(lineTotal)}</strong>
+                              <strong className="font-mono text-sm text-[var(--bm-fg)]">
+                                {formatSdg(lineTotal)}
+                              </strong>
                             </span>
                             {lines.length > 1 && (
                               <Button
                                 type="button"
                                 variant="ghost"
+                                size="sm"
                                 onClick={() => removeLine(line.id)}
                                 aria-label={isArabic ? 'حذف البند' : 'Remove line'}
                               >
-                                <Trash2 className="h-4 w-4 text-rose-700" />
+                                <Trash2 className="h-4 w-4 text-[var(--bm-danger-fg)]" />
                               </Button>
                             )}
                           </div>
@@ -752,10 +750,12 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--bm-border-subtle)] pt-4">
                   <div className="text-sm">
-                    <span className="text-stone-500">{isArabic ? 'إجمالي الفاتورة:' : 'Invoice Total:'}</span>{' '}
-                    <strong className="text-lg font-bold text-stone-900 tabular-nums">
+                    <span className="text-[var(--bm-fg-muted)]">
+                      {isArabic ? 'إجمالي الفاتورة:' : 'Invoice Total:'}
+                    </span>{' '}
+                    <strong className="font-display font-mono text-lg font-bold text-[var(--bm-fg)] tabular-nums">
                       {formatSdg(draftPreview.total)}
                     </strong>
                   </div>
@@ -780,55 +780,62 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                 ? 'اعتماد المسودة يُدخل الأوزان الفعلية للمخزون ويُحدث متوسط التكلفة ورصيد المورد ذرياً.'
                 : 'Approving a draft updates inventory, weighted-average cost, and supplier balances atomically.'
             }
+            noPadding
           >
             {loading ? (
-              <p className="text-xs text-stone-500">{isArabic ? 'جاري التحميل...' : 'Loading...'}</p>
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
+                {isArabic ? 'جاري التحميل...' : 'Loading...'}
+              </p>
             ) : purchases.length === 0 ? (
-              <p className="text-xs text-stone-500">
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic ? 'لا توجد فواتير شراء مسجلة لهذا الفرع بعد.' : 'No purchases recorded yet.'}
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-start text-sm">
+                <table className="bm-table text-xs">
                   <thead>
-                    <tr className="border-b border-stone-200 text-xs text-stone-500">
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'الفاتورة' : 'Invoice'}</th>
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'المورد' : 'Supplier'}</th>
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'البنود والوزن المحول' : 'Items & Base Qty'}</th>
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'السداد' : 'Payment'}</th>
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'الإجمالي' : 'Total'}</th>
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'الحالة' : 'Status'}</th>
-                      <th className="py-2.5 text-end font-semibold">{isArabic ? 'الإجراء' : 'Action'}</th>
+                    <tr>
+                      <th className="text-start">{isArabic ? 'الفاتورة' : 'Invoice'}</th>
+                      <th className="text-start">{isArabic ? 'المورد' : 'Supplier'}</th>
+                      <th className="text-start">{isArabic ? 'البنود والوزن المحول' : 'Items & Base Qty'}</th>
+                      <th className="text-start">{isArabic ? 'السداد' : 'Payment'}</th>
+                      <th className="text-end">{isArabic ? 'الإجمالي' : 'Total'}</th>
+                      <th className="text-start">{isArabic ? 'الحالة' : 'Status'}</th>
+                      <th className="text-end">{isArabic ? 'الإجراء' : 'Action'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100">
+                  <tbody>
                     {purchases.map((p) => (
                       <tr key={p.id} className="align-top">
-                        <td className="py-3 pe-3">
-                          <p className="font-bold text-stone-900 tabular-nums">{p.invoice_number}</p>
-                          <p className="text-xs text-stone-500">
+                        <td>
+                          <p className="font-mono font-bold text-[var(--bm-fg)] tabular-nums">
+                            {p.invoice_number}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[var(--bm-fg-subtle)]">
                             {formatKhartoumDateTime(p.purchase_date, locale)}
                             {Array.isArray(p.attachment_paths) &&
                               p.attachment_paths.length > 0 &&
                               ` · ${p.attachment_paths.length} ${isArabic ? 'مرفق' : 'file(s)'}`}
                           </p>
                         </td>
-                        <td className="py-3 pe-3 text-stone-800">{p.supplier_name ?? '—'}</td>
-                        <td className="py-3 pe-3 text-xs text-stone-600 tabular-nums">
+                        <td className="font-medium text-[var(--bm-fg)]">
+                          {p.supplier_name ?? '—'}
+                        </td>
+                        <td className="text-[var(--bm-fg-muted)] tabular-nums">
                           {p.items.map((item) => {
                             const mat = rawMaterialMap.get(item.raw_material_id);
                             return (
                               <div key={item.id}>
                                 {mat?.name ?? item.raw_material_id}: {item.quantity} {item.unit}
                                 {item.actual_weight_kg ? ` (${item.actual_weight_kg} kg فعلي)` : ''} →{' '}
-                                <strong>
+                                <strong className="font-mono text-[var(--bm-fg)]">
                                   {item.base_qty_converted} {mat?.base_unit ?? ''}
                                 </strong>
                               </div>
                             );
                           })}
                         </td>
-                        <td className="py-3 pe-3 text-xs text-stone-700 tabular-nums">
+                        <td className="text-[var(--bm-fg-muted)] tabular-nums">
                           <div>
                             {p.payment_method === 'cash'
                               ? isArabic
@@ -843,23 +850,24 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                                   : 'Partial'}
                           </div>
                           {Number(p.initial_paid_amount) > 0 && (
-                            <div className="text-stone-500">
+                            <div className="text-[11px] text-[var(--bm-fg-subtle)]">
                               {isArabic ? 'مدفوع:' : 'Paid:'} {formatSdg(p.initial_paid_amount)}
                             </div>
                           )}
                         </td>
-                        <td className="py-3 pe-3 font-bold text-stone-900 tabular-nums">
+                        <td className="text-end font-mono font-bold text-[var(--bm-fg)] tabular-nums">
                           {formatSdg(p.total_amount)}
                         </td>
-                        <td className="py-3 pe-3 text-xs font-semibold">
-                          <span
-                            className={
+                        <td>
+                          <Badge
+                            tone={
                               p.status === 'approved'
-                                ? 'text-emerald-700'
+                                ? 'success'
                                 : p.status === 'draft'
-                                  ? 'text-amber-800'
-                                  : 'text-stone-500'
+                                  ? 'warning'
+                                  : 'neutral'
                             }
+                            dot
                           >
                             {p.status === 'approved'
                               ? isArabic
@@ -872,12 +880,13 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                                 : isArabic
                                   ? 'ملغاة'
                                   : 'Cancelled'}
-                          </span>
+                          </Badge>
                         </td>
-                        <td className="py-3 text-end">
+                        <td className="text-end">
                           {p.status === 'draft' && canApprovePurchase ? (
                             <Button
                               variant="primary"
+                              size="sm"
                               disabled={busy}
                               onClick={() => void handleApprovePurchase(p)}
                             >
@@ -885,7 +894,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                               {isArabic ? 'اعتماد' : 'Approve'}
                             </Button>
                           ) : (
-                            <span className="text-xs text-stone-400">—</span>
+                            <span className="text-[var(--bm-fg-subtle)]">—</span>
                           )}
                         </td>
                       </tr>
@@ -910,6 +919,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                       value={supCode}
                       onChange={(e) => setSupCode(e.target.value)}
                       placeholder="SUP-003"
+                      className="font-mono"
                     />
                   </FieldWrapper>
                   <FieldWrapper label={isArabic ? 'اسم المورد' : 'Supplier Name'}>
@@ -925,6 +935,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                       value={supPhone}
                       onChange={(e) => setSupPhone(e.target.value)}
                       placeholder="+249..."
+                      dir="ltr"
                     />
                   </FieldWrapper>
                   <FieldWrapper label={isArabic ? 'العنوان' : 'Address'}>
@@ -955,48 +966,53 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
               <form onSubmit={(e) => void handleRecordSupplierPayment(e)} className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <FieldWrapper label={isArabic ? 'المورد' : 'Supplier'}>
-                    <select
+                    <SelectInput
                       required
                       value={paySupplierId}
                       onChange={(e) => {
                         setPaySupplierId(e.target.value);
                         setPayPurchaseId('');
                       }}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name} — {formatSdg(s.outstanding_balance)}
                         </option>
                       ))}
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'مصدر السداد' : 'Payment Source'}>
-                    <select
+                    <SelectInput
                       value={paySource}
                       onChange={(e) => setPaySource(e.target.value as PaymentSource)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
-                      <option value="branch_cash">{isArabic ? 'صندوق الفرع (الوردية)' : 'Branch Cash Drawer'}</option>
-                      <option value="bank">{isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}</option>
-                      <option value="owner_direct">{isArabic ? 'سداد مباشر من المالك' : 'Owner Direct'}</option>
-                    </select>
+                      <option value="branch_cash">
+                        {isArabic ? 'صندوق الفرع (الوردية)' : 'Branch Cash Drawer'}
+                      </option>
+                      <option value="bank">
+                        {isArabic ? 'تحويل بنكي (بنكك)' : 'Bank Transfer'}
+                      </option>
+                      <option value="owner_direct">
+                        {isArabic ? 'سداد مباشر من المالك' : 'Owner Direct'}
+                      </option>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'ربط بفاتورة (اختياري)' : 'Link Invoice (Optional)'}>
-                    <select
+                    <SelectInput
                       value={payPurchaseId}
                       onChange={(e) => setPayPurchaseId(e.target.value)}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
-                      <option value="">{isArabic ? 'سداد عام على رصيد المورد' : 'General Balance Payment'}</option>
+                      <option value="">
+                        {isArabic ? 'سداد عام على رصيد المورد' : 'General Balance Payment'}
+                      </option>
                       {supplierUnpaidPurchases.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.invoice_number} ({formatSdg(p.total_amount)})
                         </option>
                       ))}
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'المبلغ المدفوع (SDG)' : 'Payment Amount (SDG)'}>
@@ -1008,6 +1024,7 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                       value={payAmount}
                       onChange={(e) => setPayAmount(e.target.value)}
                       placeholder="15000"
+                      className="font-mono tabular-nums"
                     />
                   </FieldWrapper>
                 </div>
@@ -1028,27 +1045,30 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
             </Card>
           )}
 
-          <Card title={isArabic ? 'دليل الموردين والأرصدة' : 'Suppliers & Balances'}>
+          <Card title={isArabic ? 'دليل الموردين والأرصدة' : 'Suppliers & Balances'} noPadding>
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
+              <table className="bm-table text-xs">
                 <thead>
-                  <tr className="border-b border-stone-200 text-xs text-stone-500">
-                    <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'المورد' : 'Supplier'}</th>
-                    <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'الهاتف' : 'Phone'}</th>
-                    <th className="py-2 text-end font-semibold">{isArabic ? 'الرصيد المستحق' : 'Outstanding'}</th>
+                  <tr>
+                    <th className="text-start">{isArabic ? 'المورد' : 'Supplier'}</th>
+                    <th className="text-start">{isArabic ? 'الهاتف' : 'Phone'}</th>
+                    <th className="text-end">{isArabic ? 'الرصيد المستحق' : 'Outstanding'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody>
                   {suppliers.map((s) => (
                     <tr key={s.id}>
-                      <td className="py-2.5 pe-3">
-                        <p className="font-semibold text-stone-900">{s.name}</p>
-                        <p className="text-xs text-stone-500">
-                          {s.code} {s.address ? `· ${s.address}` : ''}
+                      <td>
+                        <p className="font-semibold text-[var(--bm-fg)]">{s.name}</p>
+                        <p className="text-[11px] text-[var(--bm-fg-subtle)]">
+                          <span className="font-mono">{s.code}</span>
+                          {s.address ? ` · ${s.address}` : ''}
                         </p>
                       </td>
-                      <td className="py-2.5 pe-3 text-xs text-stone-600 tabular-nums">{s.phone ?? '—'}</td>
-                      <td className="py-2.5 text-end font-bold text-amber-900 tabular-nums">
+                      <td className="font-mono text-[var(--bm-fg-muted)] tabular-nums">
+                        {s.phone ?? '—'}
+                      </td>
+                      <td className="text-end font-mono font-bold text-[var(--bm-accent-text)] tabular-nums">
                         {formatSdg(s.outstanding_balance)}
                       </td>
                     </tr>
@@ -1058,29 +1078,29 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
             </div>
           </Card>
 
-          <Card title={isArabic ? 'سجل مدفوعات الموردين' : 'Supplier Payments Ledger'}>
+          <Card title={isArabic ? 'سجل مدفوعات الموردين' : 'Supplier Payments Ledger'} noPadding>
             {supplierPayments.length === 0 ? (
-              <p className="text-xs text-stone-500">
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic ? 'لا توجد دفعات مسجلة بعد.' : 'No payments recorded yet.'}
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-start text-sm">
+                <table className="bm-table text-xs">
                   <thead>
-                    <tr className="border-b border-stone-200 text-xs text-stone-500">
-                      <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'المورد' : 'Supplier'}</th>
-                      <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'المصدر' : 'Source'}</th>
-                      <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'التاريخ' : 'Date'}</th>
-                      <th className="py-2 text-end font-semibold">{isArabic ? 'المبلغ' : 'Amount'}</th>
+                    <tr>
+                      <th className="text-start">{isArabic ? 'المورد' : 'Supplier'}</th>
+                      <th className="text-start">{isArabic ? 'المصدر' : 'Source'}</th>
+                      <th className="text-start">{isArabic ? 'التاريخ' : 'Date'}</th>
+                      <th className="text-end">{isArabic ? 'المبلغ' : 'Amount'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100">
+                  <tbody>
                     {supplierPayments.map((sp) => (
                       <tr key={sp.id}>
-                        <td className="py-2.5 pe-3 font-medium text-stone-900">
+                        <td className="font-medium text-[var(--bm-fg)]">
                           {supplierMap.get(sp.supplier_id)?.name ?? sp.supplier_id}
                         </td>
-                        <td className="py-2.5 pe-3 text-xs text-stone-600">
+                        <td className="text-[var(--bm-fg-muted)]">
                           {sp.payment_source === 'branch_cash'
                             ? isArabic
                               ? 'صندوق الفرع'
@@ -1093,10 +1113,10 @@ export function SuppliersPurchasesView({ locale }: SuppliersPurchasesViewProps) 
                                 ? 'المالك'
                                 : 'Owner'}
                         </td>
-                        <td className="py-2.5 pe-3 text-xs text-stone-500">
+                        <td className="text-[var(--bm-fg-subtle)]">
                           {formatKhartoumDateTime(sp.paid_at, locale)}
                         </td>
-                        <td className="py-2.5 text-end font-bold text-stone-900 tabular-nums">
+                        <td className="text-end font-mono font-bold text-[var(--bm-fg)] tabular-nums">
                           {formatSdg(sp.amount)}
                         </td>
                       </tr>

@@ -21,12 +21,12 @@ const VALUE_TONES: Record<KpiTone, string> = {
   danger: 'text-[var(--bm-danger-fg)]',
 };
 
-const ICON_BG: Record<KpiTone, string> = {
-  neutral: 'bg-[var(--bm-surface-subtle)] text-[var(--bm-fg-muted)] border-[var(--bm-border)]',
-  accent: 'bg-[var(--bm-accent-soft)] text-[var(--bm-accent-text)] border-[var(--bm-accent-border)]',
-  success: 'bg-[var(--bm-success-bg)] text-[var(--bm-success-fg)] border-[var(--bm-success-border)]',
-  warning: 'bg-[var(--bm-warning-bg)] text-[var(--bm-warning-fg)] border-[var(--bm-warning-border)]',
-  danger: 'bg-[var(--bm-danger-bg)] text-[var(--bm-danger-fg)] border-[var(--bm-danger-border)]',
+const ICON_TONES: Record<KpiTone, string> = {
+  neutral: 'text-[var(--bm-fg-subtle)]',
+  accent: 'text-[var(--bm-accent)]',
+  success: 'text-[var(--bm-success-dot)]',
+  warning: 'text-[var(--bm-warning-dot)]',
+  danger: 'text-[var(--bm-danger-dot)]',
 };
 
 export function KpiCard({
@@ -41,36 +41,39 @@ export function KpiCard({
 }: KpiCardProps) {
   return (
     <div
-      className={`rounded-2xl border bg-[var(--bm-surface)] p-4 transition-[border-color,box-shadow] duration-150 ${
+      className={`relative overflow-hidden rounded-xl border bg-[var(--bm-surface)] p-4 transition-colors duration-150 ${
         highlight
-          ? 'border-[var(--bm-accent-border)] shadow-[var(--bm-shadow-sm)]'
+          ? 'border-[var(--bm-border-strong)] shadow-[var(--bm-shadow-sm)]'
           : 'border-[var(--bm-border)] shadow-[var(--bm-shadow-xs)]'
       } ${className}`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-[var(--bm-fg-muted)]">{label}</p>
-        </div>
+      {highlight && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[2px] bg-[var(--bm-accent)]"
+        />
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate text-xs font-medium text-[var(--bm-fg-muted)]">{label}</p>
         {icon && (
-          <span
-            aria-hidden="true"
-            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${ICON_BG[tone]}`}
-          >
+          <span aria-hidden="true" className={`shrink-0 ${ICON_TONES[tone]}`}>
             {icon}
           </span>
         )}
       </div>
       <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
         <p
-          className={`font-bold tracking-tight tabular-nums ${
-            highlight ? 'text-2xl' : 'text-xl'
+          className={`font-display font-bold tracking-tight tabular-nums ${
+            highlight ? 'text-2xl' : 'text-[21px]'
           } ${VALUE_TONES[tone]}`}
         >
           {value}
         </p>
         {badge}
       </div>
-      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--bm-fg-subtle)]">{hint}</p>}
+      {hint && (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--bm-fg-subtle)]">{hint}</p>
+      )}
     </div>
   );
 }

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BookOpen, CheckCircle2, Flame, Plus, Trash2 } from 'lucide-react';
 import { BranchSelector } from '../../components/erp/BranchSelector';
+import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { FieldWrapper, TextInput } from '../../components/ui/Field';
+import { FieldWrapper, SelectInput, TextInput } from '../../components/ui/Field';
+import { KpiCard } from '../../components/ui/KpiCard';
 import {
   computeProductionBatchCost,
   round3,
@@ -66,14 +69,12 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
 
-  // Production batch form
   const [selectedRecipeId, setSelectedRecipeId] = useState('');
   const [producedLoaves, setProducedLoaves] = useState('500');
   const [damagedLoaves, setDamagedLoaves] = useState('10');
   const [batchNotes, setBatchNotes] = useState('');
   const [actualOverrides, setActualOverrides] = useState<Record<string, string>>({});
 
-  // New recipe form
   const [recipeName, setRecipeName] = useState('');
   const [standardOutput, setStandardOutput] = useState('500');
   const [recipeLines, setRecipeLines] = useState<RecipeDraftLine[]>([]);
@@ -113,7 +114,12 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر تحميل بيانات الإنتاج.' : 'Failed to load production.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر تحميل بيانات الإنتاج.'
+              : 'Failed to load production.',
       });
     } finally {
       setLoading(false);
@@ -266,7 +272,12 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر حفظ دفعة الإنتاج.' : 'Production batch failed.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر حفظ دفعة الإنتاج.'
+              : 'Production batch failed.',
       });
     } finally {
       setBusy(false);
@@ -288,7 +299,8 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر ترحيل الدفعة.' : 'Posting failed.',
+        text:
+          err instanceof Error ? err.message : isArabic ? 'تعذر ترحيل الدفعة.' : 'Posting failed.',
       });
     } finally {
       setBusy(false);
@@ -322,17 +334,19 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر إنشاء الوصفة.' : 'Failed to create recipe.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر إنشاء الوصفة.'
+              : 'Failed to create recipe.',
       });
     } finally {
       setBusy(false);
     }
   };
 
-  const postedBatches = useMemo(
-    () => batches.filter((b) => b.status === 'posted'),
-    [batches],
-  );
+  const postedBatches = useMemo(() => batches.filter((b) => b.status === 'posted'), [batches]);
   const totalSellableProduced = useMemo(
     () => postedBatches.reduce((sum, b) => sum + Number(b.sellable_loaves), 0),
     [postedBatches],
@@ -350,75 +364,63 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
         selectedBranchId={activeBranchId}
         onSelectBranch={setSelectedBranchId}
         rightSlot={
-          <div className="flex items-center gap-1 rounded-lg bg-stone-100 p-1 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setTab('production')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
-                tab === 'production' ? 'bg-amber-800 text-white' : 'text-stone-700 hover:bg-white'
-              }`}
-            >
-              <Flame className="h-3.5 w-3.5" />
-              {isArabic ? 'دفعات الإنتاج' : 'Production Batches'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('recipes')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
-                tab === 'recipes' ? 'bg-amber-800 text-white' : 'text-stone-700 hover:bg-white'
-              }`}
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              {isArabic ? 'الوصفات القياسية (BOM)' : 'Recipes (BOM)'}
-            </button>
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 text-xs font-medium">
+            {(
+              [
+                ['production', Flame, isArabic ? 'دفعات الإنتاج' : 'Production Batches'],
+                ['recipes', BookOpen, isArabic ? 'الوصفات القياسية (BOM)' : 'Recipes (BOM)'],
+              ] as const
+            ).map(([key, Icon, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 transition-colors ${
+                  tab === key
+                    ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                    : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
+                }`}
+              >
+                <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            ))}
           </div>
         }
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'الأرغفة الصالحة المنتجة (المرحّلة)' : 'Sellable Loaves Produced'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">
-            {totalSellableProduced.toLocaleString(isArabic ? 'ar-SD' : 'en-US')}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'متوسط تكلفة الرغيفة' : 'Average Loaf Cost'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-amber-900 tabular-nums">
-            {formatSdg(avgLoafCostAcrossBatches)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs font-medium text-stone-500">
-            {isArabic ? 'الوصفات النشطة' : 'Active Recipes'}
-          </p>
-          <p className="mt-1.5 text-xl font-bold text-stone-900 tabular-nums">
-            {recipes.filter((r) => r.is_active).length}
-          </p>
-        </Card>
+        <KpiCard
+          highlight
+          label={isArabic ? 'الأرغفة الصالحة المنتجة (المرحّلة)' : 'Sellable Loaves Produced'}
+          value={totalSellableProduced.toLocaleString(isArabic ? 'ar-SD' : 'en-US')}
+          tone="neutral"
+        />
+        <KpiCard
+          label={isArabic ? 'متوسط تكلفة الرغيفة' : 'Average Loaf Cost'}
+          value={formatSdg(avgLoafCostAcrossBatches)}
+          tone="accent"
+        />
+        <KpiCard
+          label={isArabic ? 'الوصفات النشطة' : 'Active Recipes'}
+          value={recipes.filter((r) => r.is_active).length}
+          tone="neutral"
+        />
       </div>
 
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       {tab === 'production' && (
         <div className="space-y-6">
           {canManageProduction && (
             <Card
-              title={isArabic ? 'تسجيل دفعة إنتاج جديدة (مقارنة النظري بالفعلي)' : 'Record Production Batch'}
+              title={
+                isArabic ? 'تسجيل دفعة إنتاج جديدة (مقارنة النظري بالفعلي)' : 'Record Production Batch'
+              }
               subtitle={
                 isArabic
                   ? 'يحسب الاستهلاك النظري تلقائياً من الوصفة ويتيح تعديل الكميات الفعلية لكشف الهدر وحساب تكلفة الرغيفة.'
@@ -428,14 +430,13 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
               <form onSubmit={(e) => void handleCreateBatch(e, true)} className="space-y-5">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <FieldWrapper label={isArabic ? 'الوصفة القياسية' : 'Recipe BOM'}>
-                    <select
+                    <SelectInput
                       required
                       value={selectedRecipeId}
                       onChange={(e) => {
                         setSelectedRecipeId(e.target.value);
                         setActualOverrides({});
                       }}
-                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                     >
                       {recipes.map((r) => (
                         <option key={r.id} value={r.id}>
@@ -443,7 +444,7 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                           {isArabic ? 'رغيفة' : 'loaves'})
                         </option>
                       ))}
-                    </select>
+                    </SelectInput>
                   </FieldWrapper>
 
                   <FieldWrapper label={isArabic ? 'عدد الأرغفة المنتجة' : 'Produced Loaves'}>
@@ -478,53 +479,57 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                 </div>
 
                 {scaledPreview.lines.length > 0 && (
-                  <div className="overflow-x-auto rounded-xl border border-stone-200">
-                    <table className="w-full text-start text-sm">
-                      <thead className="bg-stone-50 text-xs text-stone-500">
+                  <div className="overflow-x-auto rounded-lg border border-[var(--bm-border)]">
+                    <table className="bm-table text-xs">
+                      <thead>
                         <tr>
-                          <th className="px-3 py-2.5 text-start font-semibold">{isArabic ? 'المادة الخام' : 'Material'}</th>
-                          <th className="px-3 py-2.5 text-end font-semibold">{isArabic ? 'المتاح بالمخزن' : 'In Stock'}</th>
-                          <th className="px-3 py-2.5 text-end font-semibold">{isArabic ? 'النظري (BOM)' : 'Theoretical'}</th>
-                          <th className="px-3 py-2.5 text-end font-semibold">{isArabic ? 'الاستهلاك الفعلي' : 'Actual Used'}</th>
-                          <th className="px-3 py-2.5 text-end font-semibold">{isArabic ? 'الفارق (الهدر)' : 'Variance'}</th>
+                          <th className="text-start">{isArabic ? 'المادة الخام' : 'Material'}</th>
+                          <th className="text-end">{isArabic ? 'المتاح بالمخزن' : 'In Stock'}</th>
+                          <th className="text-end">{isArabic ? 'النظري (BOM)' : 'Theoretical'}</th>
+                          <th className="text-end">{isArabic ? 'الاستهلاك الفعلي' : 'Actual Used'}</th>
+                          <th className="text-end">{isArabic ? 'الفارق (الهدر)' : 'Variance'}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100 tabular-nums">
+                      <tbody className="tabular-nums">
                         {scaledPreview.lines.map((line) => (
                           <tr key={line.rawMaterialId}>
-                            <td className="px-3 py-2.5 font-medium text-stone-900">
+                            <td className="font-medium text-[var(--bm-fg)]">
                               {line.materialName}{' '}
-                              <span className="text-xs text-stone-500">({line.baseUnit})</span>
+                              <span className="font-mono text-[11px] text-[var(--bm-fg-subtle)]">
+                                ({line.baseUnit})
+                              </span>
                             </td>
-                            <td className="px-3 py-2.5 text-end text-xs text-stone-600">
+                            <td className="text-end font-mono text-[var(--bm-fg-muted)]">
                               {line.availableQty} {line.baseUnit}
                             </td>
-                            <td className="px-3 py-2.5 text-end font-semibold text-stone-700">
+                            <td className="text-end font-mono font-semibold text-[var(--bm-fg-muted)]">
                               {line.theoreticalQty}
                             </td>
-                            <td className="px-3 py-2.5 text-end">
+                            <td className="text-end">
                               <input
                                 type="number"
                                 step="0.001"
                                 min="0"
                                 aria-label={`${line.materialName} actual`}
-                                value={actualOverrides[line.rawMaterialId] ?? String(line.theoreticalQty)}
+                                value={
+                                  actualOverrides[line.rawMaterialId] ?? String(line.theoreticalQty)
+                                }
                                 onChange={(e) =>
                                   setActualOverrides((prev) => ({
                                     ...prev,
                                     [line.rawMaterialId]: e.target.value,
                                   }))
                                 }
-                                className="w-28 rounded-lg border border-amber-200 bg-white px-2.5 py-1 text-end text-sm font-semibold text-stone-900"
+                                className="w-28 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-2.5 py-1 text-end font-mono text-xs font-semibold text-[var(--bm-fg)]"
                               />
                             </td>
                             <td
-                              className={`px-3 py-2.5 text-end font-bold ${
+                              className={`text-end font-mono font-semibold ${
                                 line.varianceQty > 0
-                                  ? 'text-rose-700'
+                                  ? 'text-[var(--bm-danger-fg)]'
                                   : line.varianceQty < 0
-                                    ? 'text-emerald-700'
-                                    : 'text-stone-500'
+                                    ? 'text-[var(--bm-success-fg)]'
+                                    : 'text-[var(--bm-fg-subtle)]'
                               }`}
                             >
                               {line.varianceQty > 0 ? '+' : ''}
@@ -538,21 +543,23 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                 )}
 
                 {scaledPreview.cost && (
-                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-sm tabular-nums">
-                    <div className="flex flex-wrap gap-x-6 gap-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-4 py-3 text-xs tabular-nums">
+                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-[var(--bm-fg-muted)]">
                       <span>
                         {isArabic ? 'الصالح للبيع:' : 'Sellable:'}{' '}
-                        <strong className="text-stone-900">{scaledPreview.cost.sellableLoaves}</strong>
+                        <strong className="font-mono text-[var(--bm-fg)]">
+                          {scaledPreview.cost.sellableLoaves}
+                        </strong>
                       </span>
                       <span>
                         {isArabic ? 'إجمالي تكلفة المواد:' : 'Material Cost:'}{' '}
-                        <strong className="text-stone-900">
+                        <strong className="font-mono text-[var(--bm-fg)]">
                           {formatSdg(scaledPreview.cost.totalMaterialCostSdg)}
                         </strong>
                       </span>
                       <span>
                         {isArabic ? 'تكلفة الرغيفة:' : 'Loaf Unit Cost:'}{' '}
-                        <strong className="text-amber-900">
+                        <strong className="font-mono text-[var(--bm-accent-text)]">
                           {formatSdg(scaledPreview.cost.unitLoafCostSdg)}
                         </strong>
                       </span>
@@ -567,7 +574,7 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                         {isArabic ? 'حفظ كمسودة' : 'Save Draft'}
                       </Button>
                       <Button type="submit" disabled={busy}>
-                        <CheckCircle2 className="h-4 w-4" />
+                        <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
                         {isArabic ? 'ترحيل الإنتاج للمخزون' : 'Post Production Batch'}
                       </Button>
                     </div>
@@ -577,48 +584,58 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
             </Card>
           )}
 
-          <Card title={isArabic ? 'سجل دفعات الإنتاج' : 'Production Batches History'}>
+          <Card noPadding title={isArabic ? 'سجل دفعات الإنتاج' : 'Production Batches History'}>
             {loading ? (
-              <p className="text-xs text-stone-500">{isArabic ? 'جاري التحميل...' : 'Loading...'}</p>
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
+                {isArabic ? 'جاري التحميل…' : 'Loading…'}
+              </p>
             ) : batches.length === 0 ? (
-              <p className="text-xs text-stone-500">
+              <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
                 {isArabic ? 'لا توجد دفعات إنتاج مسجلة بعد.' : 'No production batches yet.'}
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-start text-sm">
+                <table className="bm-table text-xs">
                   <thead>
-                    <tr className="border-b border-stone-200 text-xs text-stone-500">
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'الدفعة' : 'Batch'}</th>
-                      <th className="py-2.5 pe-3 text-end font-semibold">{isArabic ? 'المنتج / التالف / الصالح' : 'Prod / Dmg / Sell'}</th>
-                      <th className="py-2.5 pe-3 text-end font-semibold">{isArabic ? 'تكلفة المواد' : 'Material Cost'}</th>
-                      <th className="py-2.5 pe-3 text-end font-semibold">{isArabic ? 'تكلفة الرغيفة' : 'Unit Cost'}</th>
-                      <th className="py-2.5 pe-3 text-start font-semibold">{isArabic ? 'الحالة' : 'Status'}</th>
-                      <th className="py-2.5 text-end font-semibold">{isArabic ? 'الإجراء' : 'Action'}</th>
+                    <tr>
+                      <th className="text-start">{isArabic ? 'الدفعة' : 'Batch'}</th>
+                      <th className="text-end">
+                        {isArabic ? 'المنتج / التالف / الصالح' : 'Prod / Dmg / Sell'}
+                      </th>
+                      <th className="text-end">{isArabic ? 'تكلفة المواد' : 'Material Cost'}</th>
+                      <th className="text-end">{isArabic ? 'تكلفة الرغيفة' : 'Unit Cost'}</th>
+                      <th className="text-start">{isArabic ? 'الحالة' : 'Status'}</th>
+                      <th className="text-end">{isArabic ? 'الإجراء' : 'Action'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100 tabular-nums">
+                  <tbody className="tabular-nums">
                     {batches.map((b) => (
                       <tr key={b.id}>
-                        <td className="py-3 pe-3">
-                          <p className="font-bold text-stone-900">{b.batch_number}</p>
-                          <p className="text-xs text-stone-500">
+                        <td>
+                          <p className="font-mono font-semibold text-[var(--bm-fg)]">
+                            {b.batch_number}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[var(--bm-fg-subtle)]">
                             {b.recipe_name ?? '—'} · {formatKhartoumDateTime(b.produced_at, locale)}
                           </p>
                         </td>
-                        <td className="py-3 pe-3 text-end text-xs">
-                          <span className="font-semibold text-stone-900">{b.produced_loaves}</span> /{' '}
-                          <span className="text-rose-700">{b.damaged_loaves}</span> /{' '}
-                          <span className="font-bold text-emerald-700">{b.sellable_loaves}</span>
+                        <td className="text-end font-mono">
+                          <span className="font-semibold text-[var(--bm-fg)]">
+                            {b.produced_loaves}
+                          </span>{' '}
+                          / <span className="text-[var(--bm-danger-fg)]">{b.damaged_loaves}</span> /{' '}
+                          <span className="font-semibold text-[var(--bm-success-fg)]">
+                            {b.sellable_loaves}
+                          </span>
                         </td>
-                        <td className="py-3 pe-3 text-end text-stone-800">
+                        <td className="text-end font-mono text-[var(--bm-fg)]">
                           {formatSdg(b.total_material_cost)}
                         </td>
-                        <td className="py-3 pe-3 text-end font-bold text-amber-900">
+                        <td className="text-end font-mono font-semibold text-[var(--bm-accent-text)]">
                           {formatSdg(b.unit_loaf_cost)}
                         </td>
-                        <td className="py-3 pe-3 text-xs font-semibold">
-                          <span className={b.status === 'posted' ? 'text-emerald-700' : 'text-amber-800'}>
+                        <td>
+                          <Badge tone={b.status === 'posted' ? 'success' : 'warning'}>
                             {b.status === 'posted'
                               ? isArabic
                                 ? 'مرحّلة'
@@ -626,19 +643,20 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                               : isArabic
                                 ? 'مسودة'
                                 : 'Draft'}
-                          </span>
+                          </Badge>
                         </td>
-                        <td className="py-3 text-end">
+                        <td className="text-end">
                           {b.status === 'draft' && canManageProduction ? (
                             <Button
                               variant="primary"
+                              size="sm"
                               disabled={busy}
                               onClick={() => void handlePostExistingBatch(b)}
                             >
                               {isArabic ? 'ترحيل' : 'Post'}
                             </Button>
                           ) : (
-                            <span className="text-xs text-stone-400">—</span>
+                            <span className="text-[var(--bm-fg-subtle)]">—</span>
                           )}
                         </td>
                       </tr>
@@ -654,20 +672,23 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
       {tab === 'recipes' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card title={isArabic ? 'قائمة الوصفات القياسية (BOM)' : 'Standard Recipes (BOM)'}>
-            <div className="space-y-4">
+            <div className="divide-y divide-[var(--bm-border-subtle)]">
               {recipes.map((r) => (
-                <div key={r.id} className="rounded-xl border border-stone-200 p-4">
+                <div key={r.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-stone-900">{r.name}</p>
-                    <span className="text-xs font-semibold text-amber-900 tabular-nums">
-                      v{r.version} · {r.standard_output_loaves} {isArabic ? 'رغيفة قياسية' : 'loaves'}
+                    <p className="font-display text-sm font-semibold text-[var(--bm-fg)]">
+                      {r.name}
+                    </p>
+                    <span className="font-mono text-xs font-medium text-[var(--bm-accent-text)] tabular-nums">
+                      v{r.version} · {r.standard_output_loaves}{' '}
+                      {isArabic ? 'رغيفة قياسية' : 'loaves'}
                     </span>
                   </div>
-                  <ul className="mt-3 space-y-1.5 border-t border-stone-100 pt-2.5 text-xs text-stone-700 tabular-nums">
+                  <ul className="mt-2.5 space-y-1.5 text-xs text-[var(--bm-fg-muted)] tabular-nums">
                     {r.items.map((item) => (
                       <li key={item.id} className="flex justify-between">
                         <span>{rawMap.get(item.raw_material_id)?.name ?? item.raw_material_id}</span>
-                        <strong className="text-stone-900">
+                        <strong className="font-mono text-[var(--bm-fg)]">
                           {item.theoretical_qty} {item.unit}
                         </strong>
                       </li>
@@ -687,10 +708,14 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                       required
                       value={recipeName}
                       onChange={(e) => setRecipeName(e.target.value)}
-                      placeholder={isArabic ? 'عجنة 50 كجم — نسخة الشتاء' : '50kg Dough — Winter v2'}
+                      placeholder={
+                        isArabic ? 'عجنة 50 كجم — نسخة الشتاء' : '50kg Dough — Winter v2'
+                      }
                     />
                   </FieldWrapper>
-                  <FieldWrapper label={isArabic ? 'الإنتاج القياسي (عدد الأرغفة)' : 'Standard Output (Loaves)'}>
+                  <FieldWrapper
+                    label={isArabic ? 'الإنتاج القياسي (عدد الأرغفة)' : 'Standard Output (Loaves)'}
+                  >
                     <TextInput
                       type="number"
                       min="1"
@@ -703,12 +728,13 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-stone-700">
+                    <span className="text-xs font-semibold text-[var(--bm-fg-muted)]">
                       {isArabic ? 'المكونات القياسية' : 'Ingredients'}
                     </span>
                     <Button
                       type="button"
                       variant="secondary"
+                      size="sm"
                       onClick={() => {
                         const first = rawMaterials[0];
                         if (!first) return;
@@ -723,14 +749,14 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                         ]);
                       }}
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                       {isArabic ? 'إضافة مكون' : 'Add'}
                     </Button>
                   </div>
 
                   {recipeLines.map((line) => (
-                    <div key={line.id} className="grid grid-cols-12 gap-2">
-                      <select
+                    <div key={line.id} className="grid grid-cols-12 items-center gap-2">
+                      <SelectInput
                         value={line.rawMaterialId}
                         onChange={(e) =>
                           setRecipeLines((prev) =>
@@ -739,15 +765,15 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                             ),
                           )
                         }
-                        className="col-span-5 rounded-xl border border-amber-200 bg-white px-2.5 py-2 text-xs text-stone-900"
+                        className="col-span-5 text-xs"
                       >
                         {rawMaterials.map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.name}
                           </option>
                         ))}
-                      </select>
-                      <input
+                      </SelectInput>
+                      <TextInput
                         type="number"
                         step="0.001"
                         min="0.001"
@@ -759,9 +785,9 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                             ),
                           )
                         }
-                        className="col-span-3 rounded-xl border border-amber-200 bg-white px-2.5 py-2 text-xs text-stone-900"
+                        className="col-span-3 text-xs"
                       />
-                      <select
+                      <SelectInput
                         value={line.unit}
                         onChange={(e) =>
                           setRecipeLines((prev) =>
@@ -772,14 +798,14 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                             ),
                           )
                         }
-                        className="col-span-3 rounded-xl border border-amber-200 bg-white px-2 py-2 text-xs text-stone-900"
+                        className="col-span-3 text-xs"
                       >
                         <option value="kg">kg</option>
                         <option value="g">g</option>
                         <option value="liter">liter</option>
                         <option value="ml">ml</option>
                         <option value="piece">piece</option>
-                      </select>
+                      </SelectInput>
                       <button
                         type="button"
                         onClick={() =>
@@ -787,10 +813,10 @@ export function RecipesProductionView({ locale }: RecipesProductionViewProps) {
                             prev.length > 1 ? prev.filter((r) => r.id !== line.id) : prev,
                           )
                         }
-                        className="col-span-1 flex items-center justify-center text-rose-700"
-                        aria-label="remove"
+                        className="col-span-1 flex h-9 cursor-pointer items-center justify-center rounded-lg text-[var(--bm-danger-fg)] hover:bg-[var(--bm-danger-bg)]"
+                        aria-label={isArabic ? 'حذف مكون' : 'Remove ingredient'}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </button>
                     </div>
                   ))}

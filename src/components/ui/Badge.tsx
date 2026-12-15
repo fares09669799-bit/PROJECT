@@ -36,9 +36,11 @@ const DOT_CLASSES: Record<BadgeTone, string> = {
 export function Badge({ tone = 'neutral', dot = false, children, className = '' }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold leading-5 ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium leading-[1.35] tracking-normal ${TONE_CLASSES[tone]} ${className}`}
     >
-      {dot && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[tone]}`} />}
+      {dot && (
+        <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_CLASSES[tone]}`} />
+      )}
       {children}
     </span>
   );

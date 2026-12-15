@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -234,21 +235,15 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
   return (
     <div className="space-y-6">
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       {canManageOrg && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <Card title={isArabic ? 'إضافة مخبز جديد' : 'Add Bakery'}>
-            <form onSubmit={(e) => void handleCreateBakery(e)} className="grid gap-3 sm:grid-cols-2">
+            <form onSubmit={(e) => void handleCreateBakery(e)} className="grid gap-3.5 sm:grid-cols-2">
               <FieldWrapper label={isArabic ? 'اسم المخبز' : 'Bakery Name'}>
                 <TextInput
                   required
@@ -263,13 +258,14 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                   value={bakeryCode}
                   onChange={(e) => setBakeryCode(e.target.value.toUpperCase())}
                   placeholder="BK-01"
+                  className="font-mono"
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'العنوان' : 'Address'}>
                 <TextInput value={bakeryAddress} onChange={(e) => setBakeryAddress(e.target.value)} />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'رقم التواصل' : 'Phone'}>
-                <TextInput value={bakeryPhone} onChange={(e) => setBakeryPhone(e.target.value)} />
+                <TextInput value={bakeryPhone} onChange={(e) => setBakeryPhone(e.target.value)} dir="ltr" />
               </FieldWrapper>
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={busy}>
@@ -280,7 +276,7 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
           </Card>
 
           <Card title={isArabic ? 'إضافة فرع جديد' : 'Add Branch'}>
-            <form onSubmit={(e) => void handleCreateBranch(e)} className="grid gap-3 sm:grid-cols-2">
+            <form onSubmit={(e) => void handleCreateBranch(e)} className="grid gap-3.5 sm:grid-cols-2">
               <FieldWrapper label={isArabic ? 'المخبز التابع له' : 'Parent Bakery'}>
                 <SelectInput
                   required
@@ -309,6 +305,7 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                   value={branchCode}
                   onChange={(e) => setBranchCode(e.target.value.toUpperCase())}
                   placeholder="BR-01"
+                  className="font-mono"
                 />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'المسؤول' : 'Responsible Person'}>
@@ -321,7 +318,7 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                 <TextInput value={branchAddress} onChange={(e) => setBranchAddress(e.target.value)} />
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'الهاتف' : 'Phone'}>
-                <TextInput value={branchPhone} onChange={(e) => setBranchPhone(e.target.value)} />
+                <TextInput value={branchPhone} onChange={(e) => setBranchPhone(e.target.value)} dir="ltr" />
               </FieldWrapper>
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={busy || bakeries.length === 0}>
@@ -336,33 +333,40 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
       <Card
         title={isArabic ? 'المخابز المسجلة' : 'Registered Bakeries'}
         subtitle={loading ? (isArabic ? 'جاري التحميل...' : 'Loading...') : undefined}
+        noPadding
       >
         {bakeries.length === 0 ? (
-          <p className="text-sm text-stone-500">
+          <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
             {isArabic ? 'لا توجد مخابز مضافة بعد.' : 'No bakeries yet.'}
           </p>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="divide-y divide-[var(--bm-border-subtle)]">
             {bakeries.map((bakery) => (
               <div
                 key={bakery.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/30 p-3.5"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--bm-surface-subtle)]"
               >
                 <div>
-                  <p className="font-bold text-stone-900">
+                  <p className="text-sm font-semibold text-[var(--bm-fg)]">
                     {bakery.name}{' '}
-                    <span className="font-mono text-xs text-stone-500">({bakery.code})</span>
+                    <span className="font-mono text-xs font-normal text-[var(--bm-fg-subtle)]">
+                      ({bakery.code})
+                    </span>
                   </p>
-                  <p className="text-xs text-stone-600">
+                  <p className="mt-0.5 text-xs text-[var(--bm-fg-muted)]">
                     {bakery.address ?? '—'} · {bakery.phone ?? '—'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge tone={bakery.status === 'active' ? 'success' : 'warning'}>
+                  <Badge tone={bakery.status === 'active' ? 'success' : 'warning'} dot>
                     {bakery.status}
                   </Badge>
                   {canManageOrg && (
-                    <Button variant="secondary" onClick={() => void handleToggleBakeryStatus(bakery)}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void handleToggleBakeryStatus(bakery)}
+                    >
                       {bakery.status === 'active'
                         ? isArabic
                           ? 'إيقاف'
@@ -386,40 +390,40 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
             ? 'لا يُحذف أي فرع يملك معاملات مالية أو مخزنية سابقة؛ يتم إيقافه أو إغلاقه للحفاظ على سجل التدقيق.'
             : 'Branches with historical transactions cannot be deleted; suspend or close instead.'
         }
+        noPadding
       >
         {scopedBranches.length === 0 ? (
-          <p className="text-sm text-stone-500">
+          <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
             {isArabic ? 'لا توجد فروع ضمن نطاقك.' : 'No branches in scope.'}
           </p>
         ) : (
-          <div className="space-y-4">
+          <div className="divide-y divide-[var(--bm-border-subtle)]">
             {scopedBranches.map((branch) => {
               const parentBakery = bakeries.find((b) => b.id === branch.bakery_id);
               const bs = branchSettingsMap[branch.id];
               return (
-                <div
-                  key={branch.id}
-                  className="rounded-xl border border-amber-200/80 bg-white p-4 shadow-2xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-3">
+                <div key={branch.id} className="p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="font-bold text-stone-900">
+                      <h3 className="text-sm font-semibold text-[var(--bm-fg)]">
                         {branch.name}{' '}
-                        <span className="font-mono text-xs text-stone-500">({branch.code})</span>
+                        <span className="font-mono text-xs font-normal text-[var(--bm-fg-subtle)]">
+                          ({branch.code})
+                        </span>
                       </h3>
-                      <p className="text-xs text-stone-600">
+                      <p className="mt-0.5 text-xs text-[var(--bm-fg-muted)]">
                         {parentBakery?.name ?? '—'} · {branch.manager_name ?? '—'} ·{' '}
                         {branch.phone ?? '—'}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge tone={branch.status === 'active' ? 'success' : 'danger'}>
+                      <Badge tone={branch.status === 'active' ? 'success' : 'danger'} dot>
                         {branch.status}
                       </Badge>
                       {canManageOrg && (
                         <SelectInput
                           aria-label="Branch Status"
-                          className="!w-auto py-1 text-xs"
+                          className="!min-h-8 !w-auto py-1 text-xs"
                           value={branch.status}
                           onChange={(e) =>
                             void handleChangeBranchStatus(
@@ -437,8 +441,8 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                   </div>
 
                   {bs && (
-                    <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                      <label className="flex items-center gap-2">
+                    <div className="mt-3.5 grid gap-3 rounded-lg border border-[var(--bm-border-subtle)] bg-[var(--bm-surface-subtle)] p-3 text-xs text-[var(--bm-fg)] sm:grid-cols-2 lg:grid-cols-4">
+                      <label className="flex cursor-pointer items-center gap-2">
                         <input
                           type="checkbox"
                           disabled={!canManageOrg}
@@ -448,10 +452,11 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                               require_open_shift_for_pos: e.target.checked,
                             })
                           }
+                          className="h-4 w-4 rounded accent-[var(--bm-accent)]"
                         />
                         <span>{isArabic ? 'إلزام وردية مفتوحة للبيع' : 'Require Open Shift'}</span>
                       </label>
-                      <label className="flex items-center gap-2">
+                      <label className="flex cursor-pointer items-center gap-2">
                         <input
                           type="checkbox"
                           disabled={!canManageOrg}
@@ -461,10 +466,11 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                               allow_bank_transfer_pos: e.target.checked,
                             })
                           }
+                          className="h-4 w-4 rounded accent-[var(--bm-accent)]"
                         />
                         <span>{isArabic ? 'السماح بالتحويل البنكي (بنكك)' : 'Allow Bank Transfer'}</span>
                       </label>
-                      <label className="flex items-center gap-2">
+                      <label className="flex cursor-pointer items-center gap-2">
                         <input
                           type="checkbox"
                           disabled={!canManageOrg}
@@ -474,14 +480,17 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                               allow_credit_sales: e.target.checked,
                             })
                           }
+                          className="h-4 w-4 rounded accent-[var(--bm-accent)]"
                         />
                         <span>{isArabic ? 'السماح بالبيع الآجل' : 'Allow Credit Sales'}</span>
                       </label>
                       <div className="flex items-center gap-2">
-                        <span>{isArabic ? 'ورق الإيصال:' : 'Paper:'}</span>
+                        <span className="text-[var(--bm-fg-muted)]">
+                          {isArabic ? 'ورق الإيصال:' : 'Paper:'}
+                        </span>
                         <SelectInput
                           disabled={!canManageOrg}
-                          className="!w-auto py-1 text-xs"
+                          className="!min-h-8 !w-auto py-1 font-mono text-xs"
                           value={bs.thermal_paper_width}
                           onChange={(e) =>
                             void handleUpdateBranchSetting(branch.id, {
@@ -518,6 +527,7 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                     cash_variance_approval_threshold: Number(e.target.value),
                   })
                 }
+                className="font-mono tabular-nums"
               />
             </FieldWrapper>
             <FieldWrapper label={isArabic ? 'الحد الأقصى للعمل Offline (ساعة)' : 'Max Offline Hours'}>
@@ -529,6 +539,7 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                 onChange={(e) =>
                   setSettings({ ...settings, offline_max_hours: Number(e.target.value) })
                 }
+                className="font-mono tabular-nums"
               />
             </FieldWrapper>
             <FieldWrapper label={isArabic ? 'مهلة تنبيه انقطاع الفرع (دقيقة)' : 'Offline Alert Threshold (min)'}>
@@ -543,6 +554,7 @@ export function BakeriesBranchesView({ locale }: BakeriesBranchesViewProps) {
                     branch_offline_threshold_minutes: Number(e.target.value),
                   })
                 }
+                className="font-mono tabular-nums"
               />
             </FieldWrapper>
             <FieldWrapper label={isArabic ? 'تذييل الإيصال الحراري' : 'Receipt Footer Text'}>

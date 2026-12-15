@@ -21,28 +21,23 @@ export function BranchSelector({
   const current = branches.find((b) => b.id === selectedBranchId) ?? branches[0];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-3 shadow-[var(--bm-shadow-xs)]">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-2.5 shadow-[var(--bm-shadow-xs)]">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--bm-accent-border)] bg-[var(--bm-accent-soft)] text-[var(--bm-accent-text)]"
-        >
-          <Building2 className="h-4 w-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-[var(--bm-fg-muted)]">
+        <Building2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--bm-accent)]" />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-[var(--bm-fg-muted)]">
             {isArabic ? 'الفرع النشط' : 'Active Branch'}
-          </p>
+          </span>
           {branches.length <= 1 ? (
-            <p className="truncate text-sm font-bold text-[var(--bm-fg)]">
+            <span className="truncate text-sm font-semibold text-[var(--bm-fg)]">
               {current ? `${current.name} (${current.code})` : isArabic ? 'لا يوجد فرع' : 'No branch'}
-            </p>
+            </span>
           ) : (
             <select
               aria-label={isArabic ? 'اختيار الفرع' : 'Select Branch'}
               value={selectedBranchId}
               onChange={(e) => onSelectBranch(e.target.value)}
-              className="mt-0.5 min-h-9 rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 py-1 text-sm font-bold text-[var(--bm-fg)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--bm-ring)]"
+              className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 py-1 text-sm font-semibold text-[var(--bm-fg)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--bm-ring)]"
             >
               {branches.map((branch) => (
                 <option key={branch.id} value={branch.id}>

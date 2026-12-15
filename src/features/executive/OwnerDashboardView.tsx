@@ -229,24 +229,17 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
 
   if (loading && !snapshot) {
     return (
-      <div className="space-y-4">
-        <div className="h-24 animate-pulse rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)]" />
+      <div className="space-y-5">
+        <div className="h-16 animate-pulse rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)]" />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-32 animate-pulse rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)]"
+              className="h-28 animate-pulse rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)]"
             />
           ))}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-24 animate-pulse rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)]"
-            />
-          ))}
-        </div>
+        <div className="h-24 animate-pulse rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)]" />
         <p className="text-center text-xs font-medium text-[var(--bm-fg-muted)]">
           {isArabic
             ? 'جاري تجميع مؤشرات الأداء المركزية بتوقيت الخرطوم…'
@@ -263,182 +256,146 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
         description={
           lastRefreshedAt
             ? isArabic
-              ? `اللوحة التنفيذية المركزية · بيانات متزامنة مؤكدة · آخر تحديث ${formatKhartoumDateTime(lastRefreshedAt, locale)}`
-              : `Central Executive Dashboard · Synced Data · Updated ${formatKhartoumDateTime(lastRefreshedAt, locale)}`
+              ? `بيانات متزامنة مؤكدة · آخر تحديث ${formatKhartoumDateTime(lastRefreshedAt, locale)} · ${
+                  selectedBakeryId === 'all'
+                    ? 'كل المخابز'
+                    : (bakeryNameMap.get(selectedBakeryId) ?? '—')
+                } / ${
+                  effectiveBranchId === 'all'
+                    ? 'كل الفروع'
+                    : (branchNameMap.get(effectiveBranchId) ?? '—')
+                }`
+              : `Confirmed synced data · Updated ${formatKhartoumDateTime(lastRefreshedAt, locale)} · ${
+                  selectedBakeryId === 'all'
+                    ? 'All Bakeries'
+                    : (bakeryNameMap.get(selectedBakeryId) ?? '—')
+                } / ${
+                  effectiveBranchId === 'all'
+                    ? 'All Branches'
+                    : (branchNameMap.get(effectiveBranchId) ?? '—')
+                }`
             : isArabic
-              ? 'اللوحة التنفيذية المركزية · بيانات مؤكدة (Synced) · Africa/Khartoum'
-              : 'Central Executive Dashboard · Confirmed Synced Data · Africa/Khartoum'
-        }
-        badges={
-          <>
-            <Badge tone="info" dot>
-              SDG
-            </Badge>
-            <Badge tone={pendingSyncTotal > 0 ? 'warning' : 'success'} dot>
-              {pendingSyncTotal > 0
-                ? isArabic
-                  ? `${pendingSyncTotal} بانتظار المزامنة`
-                  : `${pendingSyncTotal} Pending Sync`
-                : isArabic
-                  ? 'المزامنة محدّثة'
-                  : 'Sync Up-to-date'}
-            </Badge>
-          </>
+              ? 'اللوحة التنفيذية المركزية · بيانات مؤكدة بتوقيت الخرطوم'
+              : 'Central Executive Dashboard · Confirmed Synced Data'
         }
         actions={
-          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-              <select
-                aria-label={isArabic ? 'تصفية حسب المخبز' : 'Filter by bakery'}
-                value={selectedBakeryId}
-                onChange={(e) => {
-                  setSelectedBakeryId(e.target.value);
-                  setSelectedBranchId('all');
-                }}
-                className="min-h-9 w-full min-w-0 rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 text-xs font-semibold text-[var(--bm-fg)] sm:w-auto"
-              >
-                <option value="all">{isArabic ? 'جميع المخابز' : 'All Bakeries'}</option>
-                {(scopedDataset?.bakeries ?? []).map((bk) => (
-                  <option key={bk.id} value={bk.id}>
-                    {bk.name} ({bk.code})
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label={isArabic ? 'تصفية حسب الفرع' : 'Filter by branch'}
-                value={effectiveBranchId}
-                onChange={(e) => setSelectedBranchId(e.target.value)}
-                className="min-h-9 w-full min-w-0 rounded-xl border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-3 text-xs font-semibold text-[var(--bm-fg)] sm:w-auto"
-              >
-                <option value="all">{isArabic ? 'جميع الفروع' : 'All Branches'}</option>
-                {availableBranchesForBakery.map((br) => (
-                  <option key={br.id} value={br.id}>
-                    {br.name} ({br.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="grid min-w-0 flex-1 grid-cols-5 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 sm:inline-flex sm:flex-none">
-                {(
-                  [
-                    ['today', isArabic ? 'اليوم' : 'Today'],
-                    ['7d', isArabic ? '7 أيام' : '7 Days'],
-                    ['month', isArabic ? 'الشهر' : 'Month'],
-                    ['custom', isArabic ? 'مخصص' : 'Custom'],
-                    ['all', isArabic ? 'الكل' : 'All'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setDatePreset(key)}
-                    className={`min-h-8 cursor-pointer truncate rounded-lg px-1.5 py-1 text-center text-[11px] font-semibold transition-[background-color,color] duration-150 sm:px-2.5 sm:text-xs ${
-                      datePreset === key
-                        ? 'bg-[var(--bm-accent)] text-[var(--bm-accent-fg)]'
-                        : 'text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void refresh()}
-                className="shrink-0"
-              >
-                <RefreshCw
-                  aria-hidden="true"
-                  className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-                />
-                <span className="hidden sm:inline">
-                  {isArabic ? 'تحديث' : 'Refresh'}
-                </span>
-              </Button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={() => onNavigateSection('pos-terminal')}>
+              <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
+              {isArabic ? 'نقطة البيع' : 'POS'}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => onNavigateSection('reports-center')}>
+              <FileBarChart2 aria-hidden="true" className="h-3.5 w-3.5" />
+              {isArabic ? 'التقارير' : 'Reports'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void refresh()}
+              aria-label={isArabic ? 'تحديث' : 'Refresh'}
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+              />
+              <span className="hidden sm:inline">{isArabic ? 'تحديث' : 'Refresh'}</span>
+            </Button>
           </div>
         }
       />
 
-      {/* Custom Date Range + Quick Operational Shortcuts Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-2.5 shadow-[var(--bm-shadow-xs)]">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {datePreset === 'custom' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Calendar aria-hidden="true" className="h-3.5 w-3.5 text-[var(--bm-accent-text)]" />
-              <label className="inline-flex items-center gap-1.5 text-[var(--bm-fg-muted)]">
-                <span>{isArabic ? 'من:' : 'From:'}</span>
-                <input
-                  type="date"
-                  value={customFromDate}
-                  onChange={(e) => setCustomFromDate(e.target.value)}
-                  className="min-h-8 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-2 text-xs font-medium text-[var(--bm-fg)]"
-                />
-              </label>
-              <label className="inline-flex items-center gap-1.5 text-[var(--bm-fg-muted)]">
-                <span>{isArabic ? 'إلى:' : 'To:'}</span>
-                <input
-                  type="date"
-                  value={customToDate}
-                  onChange={(e) => setCustomToDate(e.target.value)}
-                  className="min-h-8 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-2 text-xs font-medium text-[var(--bm-fg)]"
-                />
-              </label>
-            </div>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-[var(--bm-fg-muted)]">
-              <Calendar aria-hidden="true" className="h-3.5 w-3.5 text-[var(--bm-fg-subtle)]" />
-              <span>
-                {isArabic ? 'النطاق النشط:' : 'Active scope:'}{' '}
-                <strong className="text-[var(--bm-fg)]">
-                  {selectedBakeryId === 'all'
-                    ? isArabic
-                      ? 'كل المخابز'
-                      : 'All Bakeries'
-                    : (bakeryNameMap.get(selectedBakeryId) ?? '—')}
-                </strong>
-                {' · '}
-                <strong className="text-[var(--bm-fg)]">
-                  {effectiveBranchId === 'all'
-                    ? isArabic
-                      ? 'كل الفروع'
-                      : 'All Branches'
-                    : (branchNameMap.get(effectiveBranchId) ?? '—')}
-                </strong>
-              </span>
-            </span>
-          )}
+      {/* Unified Compact Scope & Period Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-3.5 py-2.5 shadow-[var(--bm-shadow-xs)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label={isArabic ? 'تصفية حسب المخبز' : 'Filter by bakery'}
+            value={selectedBakeryId}
+            onChange={(e) => {
+              setSelectedBakeryId(e.target.value);
+              setSelectedBranchId('all');
+            }}
+            className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 text-xs font-medium text-[var(--bm-fg)]"
+          >
+            <option value="all">{isArabic ? 'جميع المخابز' : 'All Bakeries'}</option>
+            {(scopedDataset?.bakeries ?? []).map((bk) => (
+              <option key={bk.id} value={bk.id}>
+                {bk.name} ({bk.code})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label={isArabic ? 'تصفية حسب الفرع' : 'Filter by branch'}
+            value={effectiveBranchId}
+            onChange={(e) => setSelectedBranchId(e.target.value)}
+            className="min-h-9 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface-subtle)] px-3 text-xs font-medium text-[var(--bm-fg)]"
+          >
+            <option value="all">{isArabic ? 'جميع الفروع' : 'All Branches'}</option>
+            {availableBranchesForBakery.map((br) => (
+              <option key={br.id} value={br.id}>
+                {br.name} ({br.code})
+              </option>
+            ))}
+          </select>
 
           {hasActiveScopeFilter && (
             <button
               type="button"
               onClick={resetAllFilters}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]"
+              className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium text-[var(--bm-fg-muted)] hover:bg-[var(--bm-surface-hover)] hover:text-[var(--bm-fg)]"
             >
-              <X aria-hidden="true" className="h-3 w-3" />
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
               {isArabic ? 'إعادة ضبط' : 'Reset'}
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="ghost" size="sm" onClick={() => onNavigateSection('pos-terminal')}>
-            <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
-            {isArabic ? 'نقطة البيع' : 'POS'}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onNavigateSection('sync-center')}>
-            <CloudUpload aria-hidden="true" className="h-3.5 w-3.5" />
-            {isArabic ? 'مركز المزامنة' : 'Sync'}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onNavigateSection('reports-center')}>
-            <FileBarChart2 aria-hidden="true" className="h-3.5 w-3.5" />
-            {isArabic ? 'التقارير' : 'Reports'}
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-5 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-0.5 sm:inline-flex">
+            {(
+              [
+                ['today', isArabic ? 'اليوم' : 'Today'],
+                ['7d', isArabic ? '7 أيام' : '7 Days'],
+                ['month', isArabic ? 'الشهر' : 'Month'],
+                ['custom', isArabic ? 'مخصص' : 'Custom'],
+                ['all', isArabic ? 'الكل' : 'All'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setDatePreset(key)}
+                className={`min-h-8 cursor-pointer truncate rounded-md px-2 py-1 text-center text-xs font-medium transition-colors duration-150 sm:px-2.5 ${
+                  datePreset === key
+                    ? 'bg-[var(--bm-surface)] font-semibold text-[var(--bm-fg)] shadow-[var(--bm-shadow-xs)]'
+                    : 'text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {datePreset === 'custom' && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Calendar aria-hidden="true" className="h-3.5 w-3.5 text-[var(--bm-fg-subtle)]" />
+              <input
+                type="date"
+                aria-label={isArabic ? 'من تاريخ' : 'From date'}
+                value={customFromDate}
+                onChange={(e) => setCustomFromDate(e.target.value)}
+                className="min-h-8 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-2 text-xs tabular-nums text-[var(--bm-fg)]"
+              />
+              <span className="text-[var(--bm-fg-subtle)]">—</span>
+              <input
+                type="date"
+                aria-label={isArabic ? 'إلى تاريخ' : 'To date'}
+                value={customToDate}
+                onChange={(e) => setCustomToDate(e.target.value)}
+                className="min-h-8 rounded-lg border border-[var(--bm-border-strong)] bg-[var(--bm-surface)] px-2 text-xs tabular-nums text-[var(--bm-fg)]"
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -446,7 +403,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
 
       {snapshot && (
         <>
-          {/* Semantic Actionable Alerts Bar */}
+          {/* Actionable Operational Alerts */}
           {(snapshot.offlineBranchesCount > 0 ||
             pendingSyncTotal > 0 ||
             snapshot.openConflictsCount > 0 ||
@@ -454,34 +411,34 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
             snapshot.inTransitTransfersCount > 0) && (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {snapshot.offlineBranchesCount > 0 && (
-                <div className="flex items-start gap-3 rounded-2xl border border-[var(--bm-danger-border)] bg-[var(--bm-danger-bg)] p-3.5 text-[var(--bm-danger-fg)]">
+                <div className="flex items-start gap-3 rounded-xl border border-[var(--bm-danger-border)] bg-[var(--bm-danger-bg)] p-3.5 text-[var(--bm-danger-fg)]">
                   <WifiOff aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold">
+                    <p className="text-xs font-semibold">
                       {isArabic
                         ? `${snapshot.offlineBranchesCount} فرع منقطع عن الخادم`
                         : `${snapshot.offlineBranchesCount} Offline Branch(es)`}
                     </p>
-                    <p className="mt-0.5 text-[11px] opacity-90">
+                    <p className="mt-0.5 text-[11px] opacity-85">
                       {isArabic
-                        ? 'قد توجد مبيعات محلية لم تُرفع بعد؛ اللوحة تعرض المتزامن فقط.'
-                        : 'Unsynced local POS sales may exist; dashboard shows synced data only.'}
+                        ? 'اللوحة تعرض المبيعات المتزامنة فقط.'
+                        : 'Dashboard shows confirmed synced sales only.'}
                     </p>
                   </div>
                 </div>
               )}
 
               {pendingSyncTotal > 0 && (
-                <div className="flex items-start justify-between gap-2 rounded-2xl border border-[var(--bm-info-border)] bg-[var(--bm-info-bg)] p-3.5 text-[var(--bm-info-fg)]">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--bm-info-border)] bg-[var(--bm-info-bg)] p-3.5 text-[var(--bm-info-fg)]">
                   <div className="flex items-start gap-2.5">
                     <CloudUpload aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
-                      <p className="text-xs font-bold">
+                      <p className="text-xs font-semibold">
                         {isArabic
                           ? `${pendingSyncTotal} عملية بانتظار المزامنة`
                           : `${pendingSyncTotal} Ops Awaiting Sync`}
                       </p>
-                      <p className="mt-0.5 text-[11px] opacity-90">
+                      <p className="mt-0.5 text-[11px] opacity-85">
                         {isArabic
                           ? `معلقة ${outboxCounts.pending} · فاشلة ${outboxCounts.failed}`
                           : `Pending ${outboxCounts.pending} · Failed ${outboxCounts.failed}`}
@@ -499,16 +456,16 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               )}
 
               {snapshot.openConflictsCount > 0 && (
-                <div className="flex items-start justify-between gap-2 rounded-2xl border border-[var(--bm-warning-border)] bg-[var(--bm-warning-bg)] p-3.5 text-[var(--bm-warning-fg)]">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--bm-warning-border)] bg-[var(--bm-warning-bg)] p-3.5 text-[var(--bm-warning-fg)]">
                   <div className="flex items-start gap-2.5">
                     <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
-                      <p className="text-xs font-bold">
+                      <p className="text-xs font-semibold">
                         {isArabic
                           ? `${snapshot.openConflictsCount} تعارض مزامنة مفتوح`
                           : `${snapshot.openConflictsCount} Open Sync Conflict(s)`}
                       </p>
-                      <p className="mt-0.5 text-[11px] opacity-90">
+                      <p className="mt-0.5 text-[11px] opacity-85">
                         {isArabic ? 'يتطلب مراجعة إدارية واعتماد.' : 'Requires manager review.'}
                       </p>
                     </div>
@@ -524,14 +481,14 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               )}
 
               {snapshot.inTransitTransfersCount > 0 && (
-                <div className="flex items-start justify-between gap-2 rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-3.5">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-3.5">
                   <div className="flex items-start gap-2.5">
                     <Truck
                       aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--bm-accent-text)]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--bm-accent)]"
                     />
                     <div>
-                      <p className="text-xs font-bold text-[var(--bm-fg)]">
+                      <p className="text-xs font-semibold text-[var(--bm-fg)]">
                         {isArabic
                           ? `${snapshot.inTransitTransfersCount} شحنة قيد النقل`
                           : `${snapshot.inTransitTransfersCount} In-Transit Shipment(s)`}
@@ -552,14 +509,14 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               )}
 
               {snapshot.lowStockAlertsCount > 0 && (
-                <div className="flex items-start justify-between gap-2 rounded-2xl border border-[var(--bm-warning-border)] bg-[var(--bm-surface)] p-3.5">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--bm-warning-border)] bg-[var(--bm-surface)] p-3.5">
                   <div className="flex items-start gap-2.5">
                     <Boxes
                       aria-hidden="true"
                       className="mt-0.5 h-4 w-4 shrink-0 text-[var(--bm-warning-fg)]"
                     />
                     <div>
-                      <p className="text-xs font-bold text-[var(--bm-fg)]">
+                      <p className="text-xs font-semibold text-[var(--bm-fg)]">
                         {isArabic
                           ? `${snapshot.lowStockAlertsCount} مادة دون حد التنبيه`
                           : `${snapshot.lowStockAlertsCount} Low-Stock Alert(s)`}
@@ -581,34 +538,34 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
             </div>
           )}
 
-          {/* Tier 1: Primary Executive Performance Pulse (4 Hero Cards) */}
+          {/* Tier 1: Primary Executive Performance Pulse */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               highlight
               label={isArabic ? 'المبيعات المؤكدة (Synced)' : 'Confirmed Synced Sales'}
               value={formatSdgCurrency(snapshot.totalSyncedSalesSdg, locale)}
-              badge={
-                <Badge tone="accent">
-                  {snapshot.totalLoavesSold.toLocaleString(numLocale)}{' '}
-                  {isArabic ? 'رغيفة' : 'loaves'}
-                </Badge>
-              }
               hint={
                 isArabic
-                  ? `إجمالي الربح: ${formatSdgCurrency(snapshot.totalGrossProfitSdg, locale)}`
-                  : `Gross Profit: ${formatSdgCurrency(snapshot.totalGrossProfitSdg, locale)}`
+                  ? `${snapshot.totalLoavesSold.toLocaleString(numLocale)} رغيفة · إجمالي الربح ${formatSdgCurrency(snapshot.totalGrossProfitSdg, locale)}`
+                  : `${snapshot.totalLoavesSold.toLocaleString(numLocale)} loaves · Gross ${formatSdgCurrency(snapshot.totalGrossProfitSdg, locale)}`
               }
               icon={<TrendingUp className="h-4 w-4" />}
-              tone="accent"
+              tone="neutral"
             />
             <KpiCard
               highlight
-              label={isArabic ? 'صافي الربح (والربح التشغيلي)' : 'Net & Operating Profit'}
+              label={isArabic ? 'صافي الربح' : 'Net Profit'}
               value={formatSdgCurrency(snapshot.totalNetProfitSdg, locale)}
               badge={
-                <Badge tone={snapshot.totalNetProfitSdg >= 0 ? 'success' : 'danger'}>
+                <span
+                  className={`font-mono text-xs font-semibold tabular-nums ${
+                    snapshot.totalNetProfitSdg >= 0
+                      ? 'text-[var(--bm-success-fg)]'
+                      : 'text-[var(--bm-danger-fg)]'
+                  }`}
+                >
                   {snapshot.netProfitMarginPct.toFixed(1)}%
-                </Badge>
+                </span>
               }
               hint={
                 isArabic
@@ -619,91 +576,98 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
               tone={snapshot.totalNetProfitSdg >= 0 ? 'success' : 'danger'}
             />
             <KpiCard
-              highlight
-              label={isArabic ? 'المصروفات التشغيلية والهالك' : 'OpEx & Waste (No Double Count)'}
+              label={isArabic ? 'المصروفات التشغيلية والهالك' : 'OpEx & Waste'}
               value={formatSdgCurrency(
                 snapshot.totalOperatingExpensesSdg + snapshot.totalWasteAndLossSdg,
                 locale,
               )}
               hint={
                 isArabic
-                  ? `مصروفات ${snapshot.totalOperatingExpensesSdg.toLocaleString(numLocale)} · هالك/فاقد ${snapshot.totalWasteAndLossSdg.toLocaleString(numLocale)}`
+                  ? `مصروفات ${snapshot.totalOperatingExpensesSdg.toLocaleString(numLocale)} · هالك ${snapshot.totalWasteAndLossSdg.toLocaleString(numLocale)}`
                   : `OpEx ${snapshot.totalOperatingExpensesSdg.toLocaleString(numLocale)} · Waste ${snapshot.totalWasteAndLossSdg.toLocaleString(numLocale)}`
               }
               icon={<AlertTriangle className="h-4 w-4" />}
               tone="warning"
             />
             <KpiCard
-              highlight
-              label={isArabic ? 'الإنتاج الصالح والدقيق المستهلك' : 'Sellable Production & Flour'}
+              label={isArabic ? 'الإنتاج الصالح والدقيق' : 'Sellable Production & Flour'}
               value={`${snapshot.totalSellableLoaves.toLocaleString(numLocale)} ${
                 isArabic ? 'رغيفة' : 'loaves'
               }`}
-              badge={
-                <Badge tone="neutral">
-                  {totalFlourKg.toLocaleString(numLocale)} {isArabic ? 'كجم دقيق' : 'kg flour'}
-                </Badge>
-              }
               hint={
                 isArabic
-                  ? `تالف أثناء الخبز: ${snapshot.totalDamagedBakingLoaves.toLocaleString(numLocale)} رغيفة`
-                  : `Baking damaged: ${snapshot.totalDamagedBakingLoaves.toLocaleString(numLocale)} loaves`
+                  ? `${totalFlourKg.toLocaleString(numLocale)} كجم دقيق · تالف خبز ${snapshot.totalDamagedBakingLoaves.toLocaleString(numLocale)}`
+                  : `${totalFlourKg.toLocaleString(numLocale)} kg flour · ${snapshot.totalDamagedBakingLoaves.toLocaleString(numLocale)} damaged`
               }
               icon={<Flame className="h-4 w-4" />}
               tone="accent"
             />
           </div>
 
-          {/* Tier 2: Balance Sheet, Liquidity & Network Status (4 Compact Cards) */}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              label={isArabic ? 'قيمة المخزون الإجمالية' : 'Total Inventory Value'}
-              value={formatSdgCurrency(snapshot.totalInventoryValueSdg, locale)}
-              hint={
-                isArabic
-                  ? `خام ${snapshot.totalRawInventoryValueSdg.toLocaleString(numLocale)} · جاهز ${snapshot.totalBreadInventoryValueSdg.toLocaleString(numLocale)} · نقل ${snapshot.totalInTransitValueSdg.toLocaleString(numLocale)}`
-                  : `Raw ${snapshot.totalRawInventoryValueSdg.toLocaleString(numLocale)} · Bread ${snapshot.totalBreadInventoryValueSdg.toLocaleString(numLocale)} · Transit ${snapshot.totalInTransitValueSdg.toLocaleString(numLocale)}`
-              }
-              icon={<Boxes className="h-4 w-4" />}
-              tone="neutral"
-            />
-            <KpiCard
-              label={isArabic ? 'النقدية في الصناديق المفتوحة' : 'Cash in Open Boxes'}
-              value={formatSdgCurrency(snapshot.totalCashInBoxesSdg, locale)}
-              hint={isArabic ? 'صناديق معزولة محاسبياً لكل فرع' : 'Isolated cash box per branch'}
-              icon={<Wallet className="h-4 w-4" />}
-              tone="success"
-            />
-            <KpiCard
-              label={isArabic ? 'المستحقات للموردين (AP)' : 'Supplier Payables (AP)'}
-              value={formatSdgCurrency(snapshot.totalSupplierPayablesSdg, locale)}
-              hint={
-                isArabic
-                  ? 'رصيد المشتريات الآجلة والجزئية'
-                  : 'Credit & partial purchase balances'
-              }
-              icon={<Truck className="h-4 w-4" />}
-              tone={snapshot.totalSupplierPayablesSdg > 0 ? 'warning' : 'neutral'}
-            />
-            <KpiCard
-              label={isArabic ? 'شبكة الفروع وحالة المزامنة' : 'Network & Pending Sync'}
-              value={`${snapshot.totalBakeries} ${isArabic ? 'مخبز' : 'bakery'} · ${
-                snapshot.activeBranchesCount
-              } ${isArabic ? 'فرع' : 'branches'}`}
-              hint={
-                isArabic
-                  ? `${snapshot.activeBranchesCount - snapshot.offlineBranchesCount} متصل · ${snapshot.offlineBranchesCount} منقطع · ${pendingSyncTotal} عملية بانتظار الرفع`
-                  : `${snapshot.activeBranchesCount - snapshot.offlineBranchesCount} online · ${snapshot.offlineBranchesCount} offline · ${pendingSyncTotal} pending sync`
-              }
-              icon={<Building2 className="h-4 w-4" />}
-              tone={
-                snapshot.offlineBranchesCount > 0
-                  ? 'danger'
-                  : pendingSyncTotal > 0
-                    ? 'warning'
-                    : 'success'
-              }
-            />
+          {/* Tier 2: Unified Architectural Liquidity & Network Strip (Zero Card Fatigue) */}
+          <div className="grid gap-px overflow-hidden rounded-xl border border-[var(--bm-border)] bg-[var(--bm-border)] sm:grid-cols-2 xl:grid-cols-4">
+            <div className="bg-[var(--bm-surface)] p-4">
+              <div className="flex items-center justify-between text-xs text-[var(--bm-fg-muted)]">
+                <span>{isArabic ? 'قيمة المخزون الإجمالية' : 'Total Inventory Value'}</span>
+                <Boxes aria-hidden="true" className="h-3.5 w-3.5 text-[var(--bm-fg-subtle)]" />
+              </div>
+              <p className="font-display mt-1.5 text-lg font-bold tabular-nums text-[var(--bm-fg)]">
+                {formatSdgCurrency(snapshot.totalInventoryValueSdg, locale)}
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--bm-fg-subtle)]">
+                {isArabic
+                  ? `خام ${snapshot.totalRawInventoryValueSdg.toLocaleString(numLocale)} · جاهز ${snapshot.totalBreadInventoryValueSdg.toLocaleString(numLocale)}`
+                  : `Raw ${snapshot.totalRawInventoryValueSdg.toLocaleString(numLocale)} · Bread ${snapshot.totalBreadInventoryValueSdg.toLocaleString(numLocale)}`}
+              </p>
+            </div>
+
+            <div className="bg-[var(--bm-surface)] p-4">
+              <div className="flex items-center justify-between text-xs text-[var(--bm-fg-muted)]">
+                <span>{isArabic ? 'النقدية في الصناديق المفتوحة' : 'Cash in Open Boxes'}</span>
+                <Wallet aria-hidden="true" className="h-3.5 w-3.5 text-[var(--bm-success-dot)]" />
+              </div>
+              <p className="font-display mt-1.5 text-lg font-bold tabular-nums text-[var(--bm-success-fg)]">
+                {formatSdgCurrency(snapshot.totalCashInBoxesSdg, locale)}
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--bm-fg-subtle)]">
+                {isArabic ? 'صناديق معزولة محاسبياً لكل فرع' : 'Isolated cash box per branch'}
+              </p>
+            </div>
+
+            <div className="bg-[var(--bm-surface)] p-4">
+              <div className="flex items-center justify-between text-xs text-[var(--bm-fg-muted)]">
+                <span>{isArabic ? 'المستحقات للموردين (AP)' : 'Supplier Payables (AP)'}</span>
+                <Truck aria-hidden="true" className="h-3.5 w-3.5 text-[var(--bm-fg-subtle)]" />
+              </div>
+              <p
+                className={`font-display mt-1.5 text-lg font-bold tabular-nums ${
+                  snapshot.totalSupplierPayablesSdg > 0
+                    ? 'text-[var(--bm-warning-fg)]'
+                    : 'text-[var(--bm-fg)]'
+                }`}
+              >
+                {formatSdgCurrency(snapshot.totalSupplierPayablesSdg, locale)}
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--bm-fg-subtle)]">
+                {isArabic ? 'رصيد المشتريات الآجلة والجزئية' : 'Credit & partial balances'}
+              </p>
+            </div>
+
+            <div className="bg-[var(--bm-surface)] p-4">
+              <div className="flex items-center justify-between text-xs text-[var(--bm-fg-muted)]">
+                <span>{isArabic ? 'شبكة الفروع والمزامنة' : 'Network & Sync Status'}</span>
+                <Building2 aria-hidden="true" className="h-3.5 w-3.5 text-[var(--bm-fg-subtle)]" />
+              </div>
+              <p className="font-display mt-1.5 text-lg font-bold tabular-nums text-[var(--bm-fg)]">
+                {snapshot.totalBakeries} {isArabic ? 'مخبز' : 'bakery'} ·{' '}
+                {snapshot.activeBranchesCount} {isArabic ? 'فرع' : 'branches'}
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--bm-fg-subtle)]">
+                {isArabic
+                  ? `${snapshot.activeBranchesCount - snapshot.offlineBranchesCount} متصل · ${snapshot.offlineBranchesCount} منقطع · ${pendingSyncTotal} للمزامنة`
+                  : `${snapshot.activeBranchesCount - snapshot.offlineBranchesCount} online · ${snapshot.offlineBranchesCount} offline · ${pendingSyncTotal} pending`}
+              </p>
+            </div>
           </div>
 
           {/* Multi-Axis Independent Branch Comparison Charts */}
@@ -723,7 +687,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
             <Card
               title={
                 isArabic
-                  ? 'حالة اتصال الفروع ونبض الأجهزة (Heartbeat)'
+                  ? 'حالة اتصال الفروع ونبض الأجهزة'
                   : 'Branch Connectivity & Device Heartbeat'
               }
               subtitle={
@@ -759,7 +723,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
                         <div>
                           <p className="text-sm font-semibold text-[var(--bm-fg)]">
                             {c.branchName}{' '}
-                            <span className="text-xs font-normal text-[var(--bm-fg-subtle)]">
+                            <span className="font-mono text-xs font-normal text-[var(--bm-fg-subtle)]">
                               ({c.branchCode})
                             </span>
                           </p>
@@ -790,7 +754,7 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
             <Card
               title={
                 isArabic
-                  ? 'المخزون قيد النقل بين الفروع (In-Transit)'
+                  ? 'المخزون قيد النقل بين الفروع'
                   : 'In-Transit Inter-Branch Stock'
               }
               actions={
@@ -819,27 +783,32 @@ export function OwnerDashboardView({ locale, onNavigateSection }: OwnerDashboard
                   }
                 />
               ) : (
-                <div className="space-y-3">
+                <div className="divide-y divide-[var(--bm-border-subtle)]">
                   {inTransitDetails.inTransitItems.map(({ transfer, item, valueSdg }) => {
                     const mat = materialNameMap.get(item.raw_material_id);
                     return (
                       <div
                         key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--bm-warning-border)] bg-[var(--bm-warning-bg)] p-3"
+                        className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                       >
                         <div>
-                          <p className="text-xs font-bold text-[var(--bm-fg)]">
-                            {transfer.transfer_number} · {mat?.name ?? item.raw_material_id}
+                          <p className="text-xs font-semibold text-[var(--bm-fg)]">
+                            <span className="font-mono">{transfer.transfer_number}</span> ·{' '}
+                            {mat?.name ?? item.raw_material_id}
                           </p>
                           <p className="mt-0.5 text-[11px] text-[var(--bm-fg-muted)]">
                             {branchNameMap.get(transfer.source_branch_id) ?? '—'} ←{' '}
                             {branchNameMap.get(transfer.destination_branch_id) ?? '—'} ·{' '}
-                            {item.base_dispatched_qty} {mat?.base_unit ?? 'kg'}
+                            <span className="tabular-nums">
+                              {item.base_dispatched_qty} {mat?.base_unit ?? 'kg'}
+                            </span>
                           </p>
                         </div>
                         <div className="text-end">
-                          <Badge tone="warning">In-Transit</Badge>
-                          <p className="mt-1 text-xs font-bold tabular-nums text-[var(--bm-fg)]">
+                          <Badge tone="warning">
+                            {isArabic ? 'قيد النقل' : 'In-Transit'}
+                          </Badge>
+                          <p className="mt-1 text-xs font-semibold tabular-nums text-[var(--bm-fg)]">
                             {formatSdgCurrency(valueSdg, locale)}
                           </p>
                         </div>

@@ -59,7 +59,7 @@ export function AppShell({
     <div className="flex min-h-dvh overflow-x-clip bg-[var(--bm-bg)] text-[var(--bm-fg)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[var(--bm-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--bm-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--bm-primary-fg)]"
       >
         {isArabic ? 'التخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
       </a>
@@ -75,7 +75,7 @@ export function AppShell({
         onSelectSection={onSelectSection}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <TopBar
           locale={locale}
           resolvedTheme={resolvedTheme}
@@ -91,7 +91,10 @@ export function AppShell({
           onSignOutOrLock={onSignOutOrLock}
         />
 
-        <main id="main-content" className="mx-auto w-full min-w-0 max-w-[1380px] flex-1 p-3.5 sm:p-6">
+        <main
+          id="main-content"
+          className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8"
+        >
           {children}
         </main>
       </div>

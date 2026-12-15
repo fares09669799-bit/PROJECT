@@ -13,9 +13,10 @@ import {
 } from 'lucide-react';
 import { BranchSelector } from '../../components/erp/BranchSelector';
 import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { FieldWrapper, TextInput } from '../../components/ui/Field';
+import { FieldWrapper, SelectInput, TextInput } from '../../components/ui/Field';
 import { KpiCard } from '../../components/ui/KpiCard';
 import {
   computeCashShiftVariance,
@@ -123,7 +124,6 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
 
-  // Forms
   const [openingCash, setOpeningCash] = useState('10000');
   const [actualCash, setActualCash] = useState('');
   const [closeReason, setCloseReason] = useState('');
@@ -176,7 +176,12 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر تحميل بيانات الصندوق.' : 'Failed to load cash data.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر تحميل بيانات الصندوق.'
+              : 'Failed to load cash data.',
       });
     } finally {
       setLoading(false);
@@ -290,14 +295,21 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
         });
         setFeedback({
           tone: 'success',
-          text: isArabic ? 'تم فتح الوردية وقيد الرصيد الافتتاحي في دفتر الصندوق.' : 'Cash shift opened.',
+          text: isArabic
+            ? 'تم فتح الوردية وقيد الرصيد الافتتاحي في دفتر الصندوق.'
+            : 'Cash shift opened.',
         });
       }
       await refreshData();
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر فتح الوردية.' : 'Failed to open shift.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر فتح الوردية.'
+              : 'Failed to open shift.',
       });
     } finally {
       setBusy(false);
@@ -331,7 +343,7 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
             : 'Shift closed offline (pending approval & sync). You may now open the next shift immediately.',
         });
       } else {
-        const status = await closeCashSession({
+        const shiftStatus = await closeCashSession({
           sessionId: openSession.id,
           actualCash: Number(actualCash) || 0,
           reason: closeReason,
@@ -341,7 +353,7 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
         setFeedback({
           tone: 'success',
           text:
-            status === 'pending_approval'
+            shiftStatus === 'pending_approval'
               ? isArabic
                 ? 'تم إغلاق الوردية وتحويلها للموافقة الإدارية بسبب وجود فرق نقدي (عجز/زيادة).'
                 : 'Shift closed and flagged for approval due to cash variance.'
@@ -354,7 +366,12 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر إغلاق الوردية.' : 'Failed to close shift.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر إغلاق الوردية.'
+              : 'Failed to close shift.',
       });
     } finally {
       setBusy(false);
@@ -400,14 +417,21 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
         setHandoverNotes('');
         setFeedback({
           tone: 'success',
-          text: isArabic ? 'تم قيد تسليم/توريد النقدية وخصمها من رصيد الصندوق المتوقع.' : 'Cash handover recorded.',
+          text: isArabic
+            ? 'تم قيد تسليم/توريد النقدية وخصمها من رصيد الصندوق المتوقع.'
+            : 'Cash handover recorded.',
         });
       }
       await refreshData();
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر تسجيل التسليم.' : 'Handover failed.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر تسجيل التسليم.'
+              : 'Handover failed.',
       });
     } finally {
       setBusy(false);
@@ -427,13 +451,14 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
         tone: 'success',
         text: isArabic
           ? `تم رفض التسليم (${formatSdg(handover.amount)}) وإضافة قيد عكسي (reversal) يعيد المبلغ للصندوق.`
-          : `Handover rejected and reversal entry appended.`,
+          : 'Handover rejected and reversal entry appended.',
       });
       await refreshData();
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر عكس القيد.' : 'Reversal failed.',
+        text:
+          err instanceof Error ? err.message : isArabic ? 'تعذر عكس القيد.' : 'Reversal failed.',
       });
     } finally {
       setBusy(false);
@@ -502,7 +527,12 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر تحصيل الآجل.' : 'Credit collection failed.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر تحصيل الآجل.'
+              : 'Credit collection failed.',
       });
     } finally {
       setBusy(false);
@@ -529,7 +559,12 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : isArabic ? 'تعذر معالجة الموافقة.' : 'Decision failed.',
+        text:
+          err instanceof Error
+            ? err.message
+            : isArabic
+              ? 'تعذر معالجة الموافقة.'
+              : 'Decision failed.',
       });
     } finally {
       setBusy(false);
@@ -545,21 +580,23 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
         onSelectBranch={setSelectedBranchId}
         rightSlot={
           openSession ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
-              <Clock className="h-3.5 w-3.5" />
-              {isArabic ? `وردية مفتوحة: ${openSession.session_number}` : `Open Shift: ${openSession.session_number}`}
-            </span>
+            <Badge tone="success" dot>
+              <Clock aria-hidden="true" className="h-3 w-3" />
+              {isArabic
+                ? `وردية مفتوحة: ${openSession.session_number}`
+                : `Open Shift: ${openSession.session_number}`}
+            </Badge>
           ) : (
-            <span className="text-xs font-semibold text-stone-500">
-              {isArabic ? 'لا توجد وردية مفتوحة حالياً' : 'No open shift'}
-            </span>
+            <Badge tone="neutral">
+              {isArabic ? 'لا توجد وردية مفتوحة' : 'No open shift'}
+            </Badge>
           )
         }
       />
 
       {isOfflineMode && (
         <AlertBanner tone="warning">
-          <span className="inline-flex items-center gap-2 font-semibold">
+          <span className="inline-flex items-center gap-2 font-medium">
             <CloudOff aria-hidden="true" className="h-4 w-4 shrink-0" />
             {isArabic
               ? 'وضع الصندوق المحلي (Offline Shift Chaining): يمكنك إغلاق الوردية الحالية وفتح الوردية التالية مباشرة دون إنترنت.'
@@ -575,7 +612,8 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
           tone="neutral"
         />
         <KpiCard
-          label={isArabic ? 'النقد المتوقع بالصندوق (من الدفتر)' : 'Expected Drawer Cash'}
+          highlight
+          label={isArabic ? 'النقد المتوقع بالصندوق' : 'Expected Drawer Cash'}
           value={formatSdg(expectedCash)}
           tone="accent"
         />
@@ -608,7 +646,9 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
             }
           >
             <form onSubmit={(e) => void handleOpenShift(e)} className="space-y-4">
-              <FieldWrapper label={isArabic ? 'عهدة الافتتاح النقدية (SDG)' : 'Opening Cash Float (SDG)'}>
+              <FieldWrapper
+                label={isArabic ? 'عهدة الافتتاح النقدية (SDG)' : 'Opening Cash Float (SDG)'}
+              >
                 <TextInput
                   type="number"
                   step="0.01"
@@ -619,14 +659,18 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
                 />
               </FieldWrapper>
               <Button type="submit" disabled={busy}>
-                <Unlock className="h-4 w-4" />
+                <Unlock aria-hidden="true" className="h-4 w-4" />
                 {isArabic ? 'فتح الوردية الآن' : 'Open Shift'}
               </Button>
             </form>
           </Card>
         ) : (
           <Card
-            title={isArabic ? `إغلاق ومطابقة الوردية (${openSession.session_number})` : `Close & Reconcile (${openSession.session_number})`}
+            title={
+              isArabic
+                ? `إغلاق ومطابقة الوردية (${openSession.session_number})`
+                : `Close & Reconcile (${openSession.session_number})`
+            }
             subtitle={
               isArabic
                 ? 'التحويلات البنكية (بنكك) مفصولة بالكامل ولا تدخل في حساب النقد المتوقع بالصندوق.'
@@ -635,7 +679,11 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
           >
             <form onSubmit={(e) => void handleCloseShift(e)} className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FieldWrapper label={isArabic ? 'النقد الفعلي المعدود بالصندوق (SDG)' : 'Actual Counted Cash (SDG)'}>
+                <FieldWrapper
+                  label={
+                    isArabic ? 'النقد الفعلي المعدود بالصندوق (SDG)' : 'Actual Counted Cash (SDG)'
+                  }
+                >
                   <TextInput
                     type="number"
                     step="0.01"
@@ -655,29 +703,31 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
                 </FieldWrapper>
               </div>
               {liveCloseVariance && (
-                <div className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs tabular-nums">
-                  <span className="text-stone-600">{isArabic ? 'الفرق المتوقع:' : 'Variance:'}</span>{' '}
+                <div className="rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] px-3.5 py-2.5 text-xs tabular-nums">
+                  <span className="text-[var(--bm-fg-muted)]">
+                    {isArabic ? 'الفرق المتوقع:' : 'Variance:'}
+                  </span>{' '}
                   <strong
-                    className={
+                    className={`font-mono ${
                       liveCloseVariance.varianceSdg === 0
-                        ? 'text-emerald-700'
+                        ? 'text-[var(--bm-success-fg)]'
                         : liveCloseVariance.varianceSdg < 0
-                          ? 'text-rose-700'
-                          : 'text-amber-800'
-                    }
+                          ? 'text-[var(--bm-danger-fg)]'
+                          : 'text-[var(--bm-warning-fg)]'
+                    }`}
                   >
                     {liveCloseVariance.varianceSdg > 0 ? '+' : ''}
                     {formatSdg(liveCloseVariance.varianceSdg)}
                   </strong>
                   {liveCloseVariance.exceedsThreshold && (
-                    <span className="ms-2 text-amber-800">
+                    <span className="ms-2 font-medium text-[var(--bm-warning-fg)]">
                       ({isArabic ? 'سيتطلب موافقة إدارية' : 'Requires approval'})
                     </span>
                   )}
                 </div>
               )}
               <Button type="submit" disabled={busy}>
-                <Lock className="h-4 w-4" />
+                <Lock aria-hidden="true" className="h-4 w-4" />
                 {isArabic ? 'إغلاق الوردية' : 'Close Shift'}
               </Button>
             </form>
@@ -688,22 +738,23 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
           title={isArabic ? 'تسليمات وتوريدات النقدية (Handovers)' : 'Cash Handovers'}
           subtitle={
             isArabic
-              ? 'إيداع بالخزنة أو تسليم للمدير؛ يمكن رفض التسليم لاحقاً عبر قيد عكسي (reversal) بدون حذف.'
+              ? 'إيداع بالخزنة أو تسليم للمدير؛ يمكن رفض التسليم لاحقاً عبر قيد عكسي بدون حذف.'
               : 'Safe drops and manager collections; rejections append an immutable reversal entry.'
           }
         >
           <form onSubmit={(e) => void handleHandover(e)} className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <FieldWrapper label={isArabic ? 'نوع التسليم' : 'Handover Type'}>
-                <select
+                <SelectInput
                   value={handoverType}
                   onChange={(e) => setHandoverType(e.target.value as HandoverType)}
-                  className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                 >
                   <option value="safe_drop">{isArabic ? 'توريد للخزينة' : 'Safe Drop'}</option>
-                  <option value="manager_collection">{isArabic ? 'تسليم لمدير المخبز' : 'Manager Collection'}</option>
+                  <option value="manager_collection">
+                    {isArabic ? 'تسليم لمدير المخبز' : 'Manager Collection'}
+                  </option>
                   <option value="bank_deposit">{isArabic ? 'إيداع بنكي' : 'Bank Deposit'}</option>
-                </select>
+                </SelectInput>
               </FieldWrapper>
               <FieldWrapper label={isArabic ? 'المبلغ (SDG)' : 'Amount (SDG)'}>
                 <TextInput
@@ -730,40 +781,38 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
           </form>
 
           {handovers.length > 0 && (
-            <div className="mt-5 space-y-2 border-t border-stone-100 pt-4">
+            <div className="mt-5 divide-y divide-[var(--bm-border-subtle)] border-t border-[var(--bm-border-subtle)] pt-3">
               {handovers.slice(0, 6).map((h) => (
                 <div
                   key={h.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
                 >
-                  <div>
-                    <span className="font-bold text-stone-900 tabular-nums">{formatSdg(h.amount)}</span>
-                    <span className="mx-1.5 text-stone-400">·</span>
-                    <span className="text-stone-600">{h.handover_type}</span>
-                    <span className="mx-1.5 text-stone-400">·</span>
-                    <span
-                      className={
-                        h.status === 'rejected'
-                          ? 'font-semibold text-rose-700'
-                          : 'font-semibold text-emerald-700'
-                      }
-                    >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-semibold text-[var(--bm-fg)] tabular-nums">
+                      {formatSdg(h.amount)}
+                    </span>
+                    <span className="text-[var(--bm-fg-muted)]">{h.handover_type}</span>
+                    <Badge tone={h.status === 'rejected' ? 'danger' : 'success'}>
                       {h.status === 'rejected'
                         ? isArabic
-                          ? 'مرفوض (تم عكس القيد)'
-                          : 'Rejected (Reversed)'
+                          ? 'مرفوض (معكوس)'
+                          : 'Reversed'
                         : isArabic
                           ? 'مقيد'
                           : h.status}
-                    </span>
+                    </Badge>
                   </div>
                   {h.status !== 'rejected' && canApproveShift && (
                     <Button
                       variant="ghost"
+                      size="sm"
                       disabled={busy}
                       onClick={() => void handleRejectHandover(h)}
                     >
-                      <RotateCcw className="h-3.5 w-3.5 text-rose-700" />
+                      <RotateCcw
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 text-[var(--bm-danger-fg)]"
+                      />
                       {isArabic ? 'رفض وعكس القيد' : 'Reject & Reverse'}
                     </Button>
                   )}
@@ -784,13 +833,13 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
           }
         >
           {openCreditSales.length === 0 ? (
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-[var(--bm-fg-muted)]">
               {isArabic ? 'لا توجد فواتير مبيعات آجلة مفتوحة لهذا الفرع.' : 'No open credit sales.'}
             </p>
           ) : (
             <form onSubmit={(e) => void handleCollectCredit(e)} className="space-y-4">
               <FieldWrapper label={isArabic ? 'فاتورة البيع الآجل' : 'Credit Sale'}>
-                <select
+                <SelectInput
                   required
                   value={creditSaleId}
                   onChange={(e) => {
@@ -804,7 +853,6 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
                       setCreditAmount(String(rem));
                     }
                   }}
-                  className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                 >
                   <option value="">{isArabic ? 'اختر الفاتورة...' : 'Select sale...'}</option>
                   {openCreditSales.map((s) => {
@@ -817,19 +865,22 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
                       </option>
                     );
                   })}
-                </select>
+                </SelectInput>
               </FieldWrapper>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <FieldWrapper label={isArabic ? 'طريقة التحصيل' : 'Collection Method'}>
-                  <select
+                  <SelectInput
                     value={creditMethod}
                     onChange={(e) => setCreditMethod(e.target.value as 'cash' | 'bank_transfer')}
-                    className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-stone-900"
                   >
-                    <option value="cash">{isArabic ? 'نقدي (يدخل الصندوق)' : 'Cash (Enters Drawer)'}</option>
-                    <option value="bank_transfer">{isArabic ? 'تحويل بنكي — بنكك' : 'Bank Transfer'}</option>
-                  </select>
+                    <option value="cash">
+                      {isArabic ? 'نقدي (يدخل الصندوق)' : 'Cash (Enters Drawer)'}
+                    </option>
+                    <option value="bank_transfer">
+                      {isArabic ? 'تحويل بنكي — بنكك' : 'Bank Transfer'}
+                    </option>
+                  </SelectInput>
                 </FieldWrapper>
                 <FieldWrapper label={isArabic ? 'المبلغ المحصل (SDG)' : 'Collected Amount (SDG)'}>
                   <TextInput
@@ -850,10 +901,14 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
         </Card>
 
         <Card
-          title={isArabic ? 'طلبات الموافقات الإدارية (عجز الصندوق / إلغاء فاتورة)' : 'Pending Approvals'}
+          title={
+            isArabic
+              ? 'طلبات الموافقات الإدارية (عجز الصندوق / إلغاء فاتورة)'
+              : 'Pending Approvals'
+          }
         >
           {pendingApprovals.length === 0 ? (
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-[var(--bm-fg-muted)]">
               {isArabic ? 'لا توجد طلبات موافقة معلّقة.' : 'No pending approvals.'}
             </p>
           ) : (
@@ -861,11 +916,14 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
               {pendingApprovals.map((app) => (
                 <div
                   key={app.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--bm-warning-border)] bg-[var(--bm-warning-bg)] p-3 text-xs"
                 >
                   <div>
-                    <p className="inline-flex items-center gap-1.5 font-bold text-stone-900">
-                      <ShieldAlert className="h-3.5 w-3.5 text-amber-800" />
+                    <p className="inline-flex items-center gap-1.5 font-semibold text-[var(--bm-fg)]">
+                      <ShieldAlert
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 text-[var(--bm-warning-fg)]"
+                      />
                       {app.approval_type === 'sale_void'
                         ? isArabic
                           ? 'طلب إلغاء فاتورة بيع'
@@ -874,24 +932,28 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
                           ? 'موافقة فرق صندوق وردية'
                           : 'Cash Variance Approval'}
                     </p>
-                    <p className="mt-1 text-stone-600">{app.decision_notes ?? app.entity_type}</p>
+                    <p className="mt-1 text-[var(--bm-fg-muted)]">
+                      {app.decision_notes ?? app.entity_type}
+                    </p>
                   </div>
                   {canApproveShift && (
                     <div className="flex items-center gap-2">
                       <Button
                         variant="primary"
+                        size="sm"
                         disabled={busy}
                         onClick={() => void handleDecideApproval(app, 'approved')}
                       >
-                        <Check className="h-3.5 w-3.5" />
+                        <Check aria-hidden="true" className="h-3.5 w-3.5" />
                         {isArabic ? 'اعتماد' : 'Approve'}
                       </Button>
                       <Button
                         variant="secondary"
+                        size="sm"
                         disabled={busy}
                         onClick={() => void handleDecideApproval(app, 'rejected')}
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <X aria-hidden="true" className="h-3.5 w-3.5" />
                         {isArabic ? 'رفض' : 'Reject'}
                       </Button>
                     </div>
@@ -904,50 +966,61 @@ export function CashShiftsView({ locale }: CashShiftsViewProps) {
       </div>
 
       <Card
+        noPadding
         title={isArabic ? 'دفتر حركات الصندوق (Append-Only Ledger)' : 'Immutable Cash Ledger'}
         subtitle={
           isArabic
-            ? 'جميع القيود النقدية للوردية لا تُحذف ولا تُعدّل؛ التصحيحات تتم بقيد عكسي (reversal).'
+            ? 'جميع القيود النقدية للوردية لا تُحذف ولا تُعدّل؛ التصحيحات تتم بقيد عكسي.'
             : 'All drawer movements are append-only; corrections are posted as reversals.'
         }
       >
         {loading ? (
-          <p className="text-xs text-stone-500">{isArabic ? 'جاري التحميل...' : 'Loading...'}</p>
+          <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
+            {isArabic ? 'جاري التحميل…' : 'Loading…'}
+          </p>
         ) : transactions.length === 0 ? (
-          <p className="text-xs text-stone-500">
+          <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
             {isArabic ? 'لا توجد حركات نقدية مسجلة بعد.' : 'No cash transactions yet.'}
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-start text-xs">
+            <table className="bm-table text-xs">
               <thead>
-                <tr className="border-b border-stone-200 text-stone-500">
-                  <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'نوع القيد' : 'Event'}</th>
-                  <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'التوقيت' : 'Time'}</th>
-                  <th className="py-2 pe-3 text-start font-semibold">{isArabic ? 'ملاحظات' : 'Notes'}</th>
-                  <th className="py-2 text-end font-semibold">{isArabic ? 'المبلغ (SDG)' : 'Amount'}</th>
+                <tr>
+                  <th className="text-start">{isArabic ? 'نوع القيد' : 'Event'}</th>
+                  <th className="text-start">{isArabic ? 'التوقيت' : 'Time'}</th>
+                  <th className="text-start">{isArabic ? 'ملاحظات' : 'Notes'}</th>
+                  <th className="text-end">{isArabic ? 'المبلغ (SDG)' : 'Amount'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 tabular-nums">
+              <tbody className="tabular-nums">
                 {transactions.slice(0, 40).map((tx) => (
                   <tr key={tx.id}>
-                    <td className="py-2.5 pe-3 font-semibold text-stone-900">
+                    <td className="font-semibold text-[var(--bm-fg)]">
                       <span className="inline-flex items-center gap-1.5">
                         {tx.direction === 'in' ? (
-                          <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-700" />
+                          <ArrowDownLeft
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 text-[var(--bm-success-fg)]"
+                          />
                         ) : (
-                          <ArrowUpRight className="h-3.5 w-3.5 text-rose-700" />
+                          <ArrowUpRight
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 text-[var(--bm-danger-fg)]"
+                          />
                         )}
                         {tx.transaction_type}
                       </span>
                     </td>
-                    <td className="py-2.5 pe-3 text-stone-500">
+                    <td className="text-[var(--bm-fg-muted)]">
                       {formatKhartoumDateTime(tx.created_at, locale)}
                     </td>
-                    <td className="py-2.5 pe-3 text-stone-600">{tx.notes ?? '—'}</td>
+                    <td className="text-[var(--bm-fg-muted)]">{tx.notes ?? '—'}</td>
                     <td
-                      className={`py-2.5 text-end font-bold ${
-                        tx.direction === 'in' ? 'text-emerald-700' : 'text-rose-700'
+                      className={`text-end font-mono font-semibold ${
+                        tx.direction === 'in'
+                          ? 'text-[var(--bm-success-fg)]'
+                          : 'text-[var(--bm-danger-fg)]'
                       }`}
                     >
                       {tx.direction === 'in' ? '+' : '-'}

@@ -11,7 +11,6 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { APP_CONFIG } from '../../config/app.config';
 import { outboxService, subscribeOutboxChanges } from '../../services/offline/outbox';
 import type { AppLocale } from '../../types/common';
 import type { NetworkStatusSnapshot } from '../../types/offline';
@@ -82,74 +81,57 @@ export function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-2 border-b border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-3 py-2 backdrop-blur-sm sm:gap-3 sm:px-6 sm:py-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between gap-2 border-b border-[var(--bm-border)] bg-[var(--bm-surface)]/95 px-3.5 backdrop-blur-sm sm:h-14 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <button
             type="button"
             onClick={onOpenMenu}
             aria-label={isArabic ? 'فتح قائمة التنقل' : 'Open navigation menu'}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] text-[var(--bm-fg)] hover:bg-[var(--bm-surface-hover)] lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface)] text-[var(--bm-fg)] hover:bg-[var(--bm-surface-subtle)] lg:hidden"
           >
             <Menu aria-hidden="true" className="h-4 w-4" />
           </button>
 
-          <div className="min-w-0 flex-1">
-            <h1 className="bm-heading-balance truncate text-sm font-bold text-[var(--bm-fg)] sm:text-base">
+          <div className="flex min-w-0 items-center gap-3">
+            <h1 className="font-display truncate text-sm font-semibold text-[var(--bm-fg)] sm:text-[15px]">
               {activeTitle}
             </h1>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--bm-fg-muted)] sm:gap-x-2 sm:text-xs">
-              <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-[var(--bm-fg)]">
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px bg-[var(--bm-border)] sm:inline-block"
+            />
+            <div className="flex items-center gap-2 text-xs text-[var(--bm-fg-muted)]">
+              <span className="inline-flex shrink-0 items-center gap-1.5 font-medium">
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-1.5 w-1.5 rounded-full ${
                     isEffectiveOnline ? 'bg-[var(--bm-success-dot)]' : 'bg-[var(--bm-warning-dot)]'
                   }`}
                 />
-                {isEffectiveOnline
-                  ? isArabic
-                    ? 'متصل'
-                    : 'Online'
-                  : networkStatus.isSimulatedOffline
+                <span className="hidden xs:inline sm:inline">
+                  {isEffectiveOnline
                     ? isArabic
-                      ? 'محلي (محاكاة)'
-                      : 'Offline (Sim)'
-                    : isArabic
-                      ? 'دون إنترنت'
-                      : 'Offline'}
+                      ? 'متصل'
+                      : 'Online'
+                    : networkStatus.isSimulatedOffline
+                      ? isArabic
+                        ? 'محلي'
+                        : 'Offline'
+                      : isArabic
+                        ? 'دون إنترنت'
+                        : 'Offline'}
+                </span>
               </span>
               {pendingOutboxCount > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-bold text-[var(--bm-accent-text)] tabular-nums">
-                    {isArabic
-                      ? `${pendingOutboxCount} بانتظار المزامنة`
-                      : `${pendingOutboxCount} pending`}
-                  </span>
-                </>
+                <span className="font-mono text-[11px] font-semibold text-[var(--bm-accent-text)] tabular-nums">
+                  {isArabic ? `(${pendingOutboxCount} للمزامنة)` : `(${pendingOutboxCount} pending)`}
+                </span>
               )}
-              <span aria-hidden="true" className="hidden sm:inline">
-                ·
-              </span>
-              <span className="hidden truncate sm:inline">{roleLabelAr}</span>
-              {userName && (
-                <>
-                  <span aria-hidden="true" className="hidden sm:inline">
-                    ·
-                  </span>
-                  <span className="hidden truncate sm:inline">{userName}</span>
-                </>
-              )}
-              <span aria-hidden="true" className="hidden md:inline">
-                ·
-              </span>
-              <span translate="no" className="hidden font-semibold text-[var(--bm-fg)] md:inline">
-                {APP_CONFIG.currency}
-              </span>
             </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {!pwaState.isStandalone && pwaState.isInstallable && (
             <Button variant="secondary" size="sm" onClick={() => void pwaState.promptInstall()}>
               <Download aria-hidden="true" className="h-3.5 w-3.5" />
@@ -168,9 +150,25 @@ export function TopBar({
               <span>{isArabic ? 'تحديث' : 'Update'}</span>
             </Button>
           )}
+
+          {userName && (
+            <div className="hidden items-center gap-2 pe-2 text-end md:flex">
+              <div className="leading-tight">
+                <p className="max-w-[140px] truncate text-xs font-semibold text-[var(--bm-fg)]">
+                  {userName}
+                </p>
+                <p className="max-w-[140px] truncate text-[11px] text-[var(--bm-fg-subtle)]">
+                  {roleLabelAr}
+                </p>
+              </div>
+              <span aria-hidden="true" className="h-5 w-px bg-[var(--bm-border)]" />
+            </div>
+          )}
+
           <Button
             variant="ghost"
             size="sm"
+            className="px-2"
             onClick={onToggleTheme}
             aria-label={
               resolvedTheme === 'dark'
@@ -200,11 +198,12 @@ export function TopBar({
           <Button
             variant="ghost"
             size="sm"
+            className="px-2.5"
             onClick={onToggleLocale}
             aria-label={isArabic ? 'Switch language to English' : 'تبديل اللغة إلى العربية'}
           >
             <Globe aria-hidden="true" className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{isArabic ? 'EN' : 'عربي'}</span>
+            <span className="hidden text-xs font-medium sm:inline">{isArabic ? 'EN' : 'عربي'}</span>
           </Button>
           <Button
             variant="secondary"
@@ -245,9 +244,9 @@ export function TopBar({
           aria-label={isArabic ? 'تثبيت BakeManager على iPhone و iPad' : 'Install on iPhone / iPad'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bm-scrim)] p-4 backdrop-blur-[2px] overscroll-contain"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-5 shadow-[var(--bm-shadow-lg)]">
+          <div className="w-full max-w-sm rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] p-5 shadow-[var(--bm-shadow-lg)]">
             <div className="flex items-center justify-between border-b border-[var(--bm-border-subtle)] pb-3">
-              <h2 className="text-sm font-bold text-[var(--bm-fg)]">
+              <h2 className="font-display text-sm font-semibold text-[var(--bm-fg)]">
                 {isArabic ? 'تثبيت BakeManager على iPhone / iPad' : 'Install on iPhone / iPad'}
               </h2>
               <button

@@ -46,10 +46,11 @@ export function useTheme(): ThemeState {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.dataset.theme = resolvedTheme;
+    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
     document.documentElement.style.colorScheme = resolvedTheme;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0d0c0b' : '#f7f5f0');
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0b0c0e' : '#f7f7f5');
     }
   }, [resolvedTheme]);
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AlertBanner } from '../../components/ui/AlertBanner';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -115,15 +116,9 @@ export function ProductsPricingView({ locale }: ProductsPricingViewProps) {
   return (
     <div className="space-y-6">
       {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
-          }`}
-        >
+        <AlertBanner tone={feedback.tone === 'success' ? 'success' : 'error'}>
           {feedback.text}
-        </div>
+        </AlertBanner>
       )}
 
       <Card
@@ -135,20 +130,23 @@ export function ProductsPricingView({ locale }: ProductsPricingViewProps) {
         }
       >
         {primaryProduct ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--bm-border)] bg-[var(--bm-surface-subtle)] p-4">
             <div>
-              <p className="text-base font-bold text-stone-900">{primaryProduct.name}</p>
-              <p className="text-xs text-stone-600">
-                <span className="font-mono">{primaryProduct.code}</span> · {isArabic ? 'وحدة البيع:' : 'Unit:'}{' '}
+              <p className="font-display text-base font-semibold text-[var(--bm-fg)]">
+                {primaryProduct.name}
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--bm-fg-muted)]">
+                <span className="font-mono">{primaryProduct.code}</span> ·{' '}
+                {isArabic ? 'وحدة البيع:' : 'Unit:'}{' '}
                 <span className="font-mono">{primaryProduct.unit_name}</span>
               </p>
             </div>
-            <Badge tone={primaryProduct.is_active ? 'success' : 'warning'}>
+            <Badge tone={primaryProduct.is_active ? 'success' : 'warning'} dot>
               {primaryProduct.is_active ? (isArabic ? 'نشط' : 'Active') : 'Inactive'}
             </Badge>
           </div>
         ) : (
-          <p className="text-sm text-stone-500">...</p>
+          <p className="text-xs text-[var(--bm-fg-muted)]">...</p>
         )}
       </Card>
 
@@ -161,7 +159,7 @@ export function ProductsPricingView({ locale }: ProductsPricingViewProps) {
               : 'Historical sales retain their price; EXCLUDE gist prevents overlapping effective ranges.'
           }
         >
-          <form onSubmit={(e) => void handlePublishPrice(e)} className="grid gap-3 sm:grid-cols-3">
+          <form onSubmit={(e) => void handlePublishPrice(e)} className="grid gap-3.5 sm:grid-cols-3">
             <FieldWrapper label={isArabic ? 'نطاق السعر' : 'Price Scope'}>
               <SelectInput value={scopeBranchId} onChange={(e) => setScopeBranchId(e.target.value)}>
                 <option value="org-default">
@@ -183,6 +181,7 @@ export function ProductsPricingView({ locale }: ProductsPricingViewProps) {
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(e.target.value)}
                 placeholder="150.00"
+                className="font-mono tabular-nums"
               />
             </FieldWrapper>
             <div className="flex items-end">
@@ -200,46 +199,48 @@ export function ProductsPricingView({ locale }: ProductsPricingViewProps) {
         </Card>
       )}
 
-      <Card title={isArabic ? 'سجل إصدارات الأسعار التاريخية' : 'Versioned Pricing History'}>
+      <Card title={isArabic ? 'سجل إصدارات الأسعار التاريخية' : 'Versioned Pricing History'} noPadding>
         {prices.length === 0 ? (
-          <p className="text-sm text-stone-500">
+          <p className="p-5 text-xs text-[var(--bm-fg-muted)]">
             {isArabic
               ? 'لم يتم تحديد سعر للرغيفة بعد — يجب تحديد سعر قبل بدء البيع.'
               : 'No prices configured yet.'}
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
-              <thead className="border-b border-amber-200 text-xs text-stone-500">
+            <table className="bm-table text-xs">
+              <thead>
                 <tr>
-                  <th className="py-2 pe-4 text-start">{isArabic ? 'الإصدار' : 'Version'}</th>
-                  <th className="py-2 pe-4 text-start">{isArabic ? 'النطاق' : 'Scope'}</th>
-                  <th className="py-2 pe-4 text-start">{isArabic ? 'سعر الرغيفة' : 'Unit Price'}</th>
-                  <th className="py-2 pe-4 text-start">{isArabic ? 'يسري من' : 'Effective From'}</th>
-                  <th className="py-2 pe-4 text-start">{isArabic ? 'حتى' : 'Effective To'}</th>
-                  <th className="py-2 text-start">{isArabic ? 'الحالة' : 'Status'}</th>
+                  <th className="text-start">{isArabic ? 'الإصدار' : 'Version'}</th>
+                  <th className="text-start">{isArabic ? 'النطاق' : 'Scope'}</th>
+                  <th className="text-end">{isArabic ? 'سعر الرغيفة' : 'Unit Price'}</th>
+                  <th className="text-start">{isArabic ? 'يسري من' : 'Effective From'}</th>
+                  <th className="text-start">{isArabic ? 'حتى' : 'Effective To'}</th>
+                  <th className="text-start">{isArabic ? 'الحالة' : 'Status'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-amber-100">
+              <tbody>
                 {prices.map((price) => (
                   <tr key={price.id}>
-                    <td className="py-2.5 pe-4 font-mono">v{price.version}</td>
-                    <td className="py-2.5 pe-4">{resolveScopeLabel(price.branch_id)}</td>
-                    <td className="py-2.5 pe-4 font-bold text-stone-900">
+                    <td className="font-mono font-semibold text-[var(--bm-fg)]">v{price.version}</td>
+                    <td className="font-medium text-[var(--bm-fg)]">
+                      {resolveScopeLabel(price.branch_id)}
+                    </td>
+                    <td className="text-end font-mono font-bold text-[var(--bm-fg)] tabular-nums">
                       {formatSdgCurrency(price.unit_price, locale)}
                     </td>
-                    <td className="py-2.5 pe-4 text-xs text-stone-600">
+                    <td className="text-[var(--bm-fg-muted)]">
                       {formatKhartoumDateTime(price.effective_from, locale)}
                     </td>
-                    <td className="py-2.5 pe-4 text-xs text-stone-600">
+                    <td className="text-[var(--bm-fg-muted)]">
                       {price.effective_to
                         ? formatKhartoumDateTime(price.effective_to, locale)
                         : isArabic
                           ? 'سارٍ حالياً'
                           : 'Current'}
                     </td>
-                    <td className="py-2.5">
-                      <Badge tone={price.effective_to === null ? 'success' : 'neutral'}>
+                    <td>
+                      <Badge tone={price.effective_to === null ? 'success' : 'neutral'} dot>
                         {price.effective_to === null
                           ? isArabic
                             ? 'نشط الآن'
